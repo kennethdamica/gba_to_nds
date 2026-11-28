@@ -8,11 +8,14 @@
 #include "FusionScreen.h"
 #include "DisplayAudio.h"
 #include "ZeldaVideo.h"
+#include "VirtualMachine/VMDtcm.h"
+#include "Peripherals/DmaTransfer.h"
 #include "Fat/ff.h"
 extern FIL gFile;
 extern void sysipc_setTouchBuffer(u32* buffer);
 extern "C" {
 [[gnu::section(".ewram.bss")]] u32 gFusionScreenActive;
+[[gnu::section(".ewram.bss")]] u32 gZeldaNativeHblank;
 // Main runtime RAM, outside the guest EWRAM MPU region.
 [[gnu::section(".ewram.bss"), gnu::aligned(32)]] volatile u32 gZeldaTouch;
 [[gnu::section(".ewram.bss")]] volatile u32 gZeldaDebug[8];
@@ -240,6 +243,10 @@ static void floorLabel(unsigned x,unsigned y,int floor)
 static void drawMapViewStep(unsigned step)
 {
     sNextBg1=1|128|(12<<8); sNextScroll=0;
+    if(sDungeon>=0 && !sRenderedOwnership) {
+        if(step==0) text(6,12,"NO MAP");
+        return;
+    }
     if(!sMapReady) { text(4,10,"MAP DATA UNAVAILABLE"); return; }
     if(step==0) {
     // World colors 0..127; dungeon colors 128..175; UI colors 192..255.
@@ -268,8 +275,7 @@ static void drawMapViewStep(unsigned step)
         panel(20,15,11,3); text(22,16,"DOWN");
         } else if(step==3) {
         panel(20,19,11,4,sFollowFloor); text(22,20,"FOLLOW"); text(22,21,"LINK",0xE000);
-        bool owned=*(volatile const u16*)0x02002348 & (0x8000>>sDungeon);
-        text(2,22,owned?"DUNGEON MAP":"EXPLORED ROOMS",0xE000);
+        text(2,22,"DUNGEON MAP",0xE000);
         } else if(step==4) {
         unsigned room=remapRoom(*(volatile const u16*)0x03002C0A);
         if(sFloor==sGameFloor) for(unsigned i=0;i<25;++i)
@@ -362,7 +368,10 @@ static void buildFrameStep()
     case Header:
         panel(1,0,15,3,!sMapView); panel(16,0,15,3,sMapView);
         text(3,1,"INVENTORY"); text(22,1,"MAP");
-        sBuildPhase=!sMapView?Inventory:(sMapReady && sRenderedMap!=sBuildKey?MapImage:MapLabels);
+        if(sMapView && sDungeon>=0 && !sRenderedOwnership) {
+            sRenderedMap=sBuildKey;
+            sBuildPhase=MapLabels;
+        } else sBuildPhase=!sMapView?Inventory:(sMapReady && sRenderedMap!=sBuildKey?MapImage:MapLabels);
         break;
     case Selection:
         drawInventoryStep(32+sBuildStep++);
@@ -407,7 +416,8 @@ static void composeFrame()
     // Structural changes cancel unfinished work. Position changes queue a later
     // refresh instead, so continuous movement cannot starve map completion.
     if(sBuildPhase && (sBuildView!=sMapView || sUiState[1]!=sSessionReady ||
-       (sMapView?(sBuildDungeon!=sDungeon || sBuildFloor!=sFloor || sBuildWorld!=sWorldKind):
+       (sMapView?(sBuildDungeon!=sDungeon || sBuildFloor!=sFloor || sBuildWorld!=sWorldKind ||
+                  (sDungeon>=0 && ownsDungeonMap()!=bool(sRenderedOwnership))):
                   sUiState[2]!=guest8(0x03002C7E)))) {
         sBuildPhase=Idle; sUiStateValid=0; sRenderedMap=-1;
         ++gZeldaRenderDebug[4];
@@ -500,8 +510,26 @@ static void copyBottomWords(void* dst, const void* src, unsigned words)
     REG_DISPCNT_SUB=0x10700;
 }
 
+[[gnu::section(".zelda.hblank"), gnu::noinline]]
+static void updateNativeMapIrq()
+{
+    // The world-map transform is host display work. Keep its IRQ running while
+    // the guest masks IRQs, just as GBARunner3 does for HBlank DMA. Otherwise
+    // a long guest VBlank handler leaves the early map rows repeating on DS.
+    bool nativeMap=*(volatile const u32*)0x03006D10==13 && guest8(0x03002BB2)==3;
+    gZeldaNativeHblank=nativeMap;
+    if(nativeMap) {
+        vm_forcedIrqMask |= 2;
+        REG_DISPSTAT |= 1<<4;
+        *(volatile u32*)0x04000210 |= 2;
+    } else if(!(dma_state.dmaFlags & DMA_FLAG_HBLANK_MASK)) {
+        vm_forcedIrqMask &= ~2u;
+    }
+}
+
 extern "C" [[gnu::section(".itcm")]] void fusionScreenVBlank()
 {
+    updateNativeMapIrq();
     publishBottomFrame();
     // Crop the captured 256px stride to the GBA's 240x160 image. C's black
     // 8px/16px borders are initialized once and are never overwritten.

@@ -94,6 +94,9 @@ def main():
         map_patch = ROOT / 'patches/gbarunner3-alttp-world-map.patch'
         subprocess.run(['git', 'apply', str(map_patch)], cwd=source, check=True)
         inputs.append(map_patch)
+        reset_patch = ROOT / 'patches/gbarunner3-alttp-ram-reset.patch'
+        subprocess.run(['git', 'apply', str(reset_patch)], cwd=source, check=True)
+        inputs.append(reset_patch)
         touch_patch = ROOT / 'patches/gbarunner3-alttp-touch.patch'
         subprocess.run(['git', 'apply', str(touch_patch)], cwd=source, check=True)
         inputs.append(touch_patch)

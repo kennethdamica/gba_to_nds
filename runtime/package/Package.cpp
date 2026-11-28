@@ -119,7 +119,7 @@ static void extract(const Range& range, unsigned index)
 void packagePrepare(const char* launchPath, bool storageReady)
 {
     consoleDemoInit();
-    iprintf("FUSION DS PACKAGE v2\n\n");
+    iprintf("FUSION DS PACKAGE V0.2 Beta\n\n");
     if (!storageReady) fail(1,"DLDI storage unavailable.\nUse a compatible flashcart.");
     require(f_mount(&sFs,"fat:",1),"Cannot mount flashcart SD.");
     // Normal launchers provide argv[0]. A fixed root name supports launchers

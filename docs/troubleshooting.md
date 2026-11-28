@@ -53,6 +53,34 @@ version when reporting a problem. The earlier `01 CORE READY` freeze on
 DSi mode on a DLDI flashcart is distinct from launching through the console's
 internal SD. The extractor does not support internal-SD mode.
 
+## Zelda freezes after being left idle
+
+A freeze was reported on DS Lite in the Lost Woods after obtaining the Master
+Sword and leaving the console unattended for roughly 5–10 minutes. The lid was
+open, the Save and Quit/map-fix candidate was in use, and music and touch also
+stopped. Investigation is deferred at the maintainer's request; the cause is
+unresolved and separate from the reproduced Save and Quit reset failure.
+There is no inactivity timeout in the Zelda overlay.
+
+For a reproducible investigation, retain the affected NDS and a copy of the
+save at `/_alttp/<ROM-SHA1>/rom.sav`. Record the console model, build, whether
+the lid was open or closed, the bottom-screen view, and whether music or touch
+controls continued responding. A save near the affected location is more
+useful than starting a new game, because the post-Master-Sword scene has not
+yet been reproduced by the existing early-game fixtures. Saves stay private
+and are not committed to the public repository.
+
+Local DS-mode melonDS controls on the Save and Quit/map-fix candidate ran for
+43,700 frames each, with more than ten minutes without input. The outdoor map
+closed on B afterward and bottom-screen tabs responded. The house inventory
+control entered a normal Zelda story dialogue and retained responsive bottom
+tabs. Both crossed the touch-packet counter wrap, retained stable idle redraw
+counts, reported no display-audio stack-guard faults, and preserved their saves.
+The movement probes did not change position (story dialogue / house doorway),
+so they do not establish unrestricted movement after idling. These controls
+do not reproduce the reported location or physical console/lid behavior and
+do not establish a fix. Local evidence: `artifacts/zelda-idle-debug/validation.json`.
+
 ## melonDS extracts successfully but gameplay is blank
 
 Use the project's patched core. The tested stock interpreter mishandles ARM9

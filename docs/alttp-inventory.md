@@ -139,9 +139,10 @@ running. Map controls never write to the game's equipment or progress fields.
 - Outside, the map follows the Light World or Dark World and marks Link's position.
   Ordinary houses show the last outside position; after an indoor cold boot the
   position appears once Link goes outside.
-- Inside a main dungeon, the display selects its layout and current floor, colors
-  the current room gold, and shows visited rooms. Finding the dungeon map reveals
-  its other rooms.
+- Inside a main dungeon, the display shows **NO MAP** until that dungeon's map
+  item is owned. Visited rooms and Link's marker are hidden too. Acquiring the
+  matching map reveals the layout, highlights the current room, and enables the
+  floor controls. Owning a different dungeon's map does not unlock this one.
 - Tap **UP** or **DOWN** to inspect another floor. **FOLLOW LINK** returns to the
   current floor. A dungeon/floor transition resumes following automatically.
 
@@ -406,3 +407,92 @@ all dungeon fixtures, strict frame stability and second-launch save preservation
 See `artifacts/alttp-world-map-v2-regression-final/result.json`; the package
 folder also contains `validation.json` and `Zelda.nds.sha256`. All **30 host
 tests** and the public-source checks passed.
+
+## Save and Quit / DS Lite map follow-up
+
+The in-game **Save → Yes → Quit** action calls BIOS `RegisterRamReset`
+followed by `SoftReset`. GBARunner3 retained JIT translation flags for cleared
+guest RAM. On restart, its translator therefore skipped the newly copied IRQ
+handler. The released package reproduces a blank screen and repeated prefetch
+aborts in patched melonDS. The Zelda build now intercepts `RegisterRamReset`
+and clears translation flags **and auxiliary branch metadata** for only the RAM
+regions requested by that call. ROM translations remain valid. Disabled/manual
+JIT configurations retain their existing behavior. The BIOS still performs the
+reset, and saving still uses the game's normal save path.
+
+The implementation is in `patches/gbarunner3-alttp-ram-reset.patch` and
+`runtime/alttp/ZeldaRamReset.s`. A menu-driven regression returns to file select,
+reloads the saved game, checks the lamp and inventory, then launches the package
+again to verify that the save bytes survive. It uses a private fixture that
+resumes in Link's house with the lamp; it does not inject guest RAM:
+
+```sh
+.venv/bin/python tools/test_alttp_quit.py \
+  --package artifacts/zelda-save-quit-map-fix/Zelda.nds \
+  --sd-dir fixtures/local/zelda-house-sd \
+  --output artifacts/zelda-quit-regression
+```
+
+The outdoor-map scanline handler previously depended on the guest interrupt
+mask. Entering a guest IRQ handler could therefore suppress native scanline
+updates until that handler returned. The map now owns a forced host HBlank IRQ,
+including when a guest DMA channel stops. Ownership ends when the effect closes,
+while existing HBlank DMA ownership is retained. Both the scanline hook and its
+ownership updater fit in previously unused ITCM padding, guarded by a linker
+size assertion. This removes slower VRAM instruction fetches from the effect.
+
+For map regression runs, add `--capture-tcm` to the documented emulator command
+above. `alttp_world_checks.py` then also checks HBlank ownership during the map
+and after returning to gameplay. The perspective oracle verifies the original
+map through zooming and panning; it cannot prove physical DS Lite timing. The
+reported DS Lite-only distortion was subsequently confirmed fixed by the user
+on DS Lite (2026-11-27).
+
+The local hardware candidate and its validation summary are under
+`artifacts/zelda-save-quit-map-fix/`. Its clean and incremental builds produce
+identical packages. Validation passed 88 full-boot checks, 14 quit/reload/save
+checks, 32 perspective/IRQ checks and 39 host tests. The map snapshots match
+99.43–99.94% of the original ROM background pixels, with no measured scanline
+crossings in the native handler during the tested interval. These emulator
+results are not physical hardware confirmation. The runtime lock records this
+candidate for subsequent packager builds. Existing `_alttp` payloads and saves remain
+compatible; replace only `Zelda.nds` on the flashcart. This candidate has not
+been published as a GitHub release.
+
+## Dungeon map ownership (V0.2 Beta)
+
+The next local candidate is `artifacts/zelda-no-map-beta/Zelda.nds`. Until the
+current dungeon's map item is owned, the map tab shows only **NO MAP** in the
+map area. It hides rooms, Link's marker and floor controls, including rooms
+already visited. Collecting the matching map refreshes the view automatically;
+another dungeon's map cannot unlock it. Ownership changes also cancel an
+unfinished composition so a stale layout is not reused. World maps are unchanged.
+
+Both games' package loading screens now say **V0.2 Beta**. This display label
+does not change package ABI 2, extraction paths or save identities. The Fusion
+ARM7/ARM9 gameplay binaries are byte-identical to the previous runtime; its
+bootstrap label is the only change. Release publication remains on hold.
+
+Run the dedicated ownership regression with an early house save:
+
+```sh
+.venv/bin/python tools/test_alttp_map_ownership.py \
+  --package artifacts/zelda-no-map-beta/Zelda.nds \
+  --sd-dir fixtures/local/zelda-house-sd \
+  --output artifacts/my-map-ownership-test
+```
+
+This uses synthetic dungeon identities, visited-room flags and ownership bits
+in isolated emulator RAM, plus real touch input. It checks the exact **NO MAP**
+placeholder, rejects a different dungeon's map, ignores hidden floor controls,
+reveals each owned map and clears it when ownership is removed. Two independent
+short boots avoid the house fixture's repeating timed dialogue; the test does
+not claim natural playthroughs of those dungeons. The sanitizer-backed host renderer test
+also checks unowned current/visited rooms and ownership bits for all 14 dungeons.
+
+The candidate passed 72 ownership/display checks, the 88-check full Zelda
+regression, 14 Save and Quit/reload checks, and 39 host tests. The exact package
+hash and local reports are recorded in `artifacts/zelda-no-map-beta/validation.json`.
+The **NO MAP** display and both **V0.2 Beta** loading labels were visually
+checked in patched melonDS. Physical testing of the new ownership gate remains
+separate from the user's confirmed DS Lite outdoor-map timing fix.

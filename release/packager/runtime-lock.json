@@ -1,24 +1,26 @@
 {
-  "name": "GBA DS 0.2.0: Fusion and Zelda, variant-aware extraction",
+  "name": "GBA DS V0.2 Beta: Zelda map ownership, map timing and restart fixes",
   "games": {
     "fusion": {
       "package_abi": 2,
-      "template_sha256": "79eaf25012438adc9daf0f8ca66f2d1dbd91f46c0624eb1e962b323b3930b1d2",
-      "reference_package_sha256": "c98ec06ee7a84d3900319acc80376750d2b53d8880fdfc08bd06c6d0f3e457fa",
+      "template_sha256": "1960c738df18784daa97045bfa7bb0c8a45217eca916f9bdc44cc86df727119f",
+      "reference_package_sha256": "260fad05c9070491ba1b87e6a5ca98d82c1e9e1e80ee118e5653c519ffecf591",
       "source_runtime": "artifacts/hardware-runtime",
       "evidence": [
-        "artifacts/unified-packager-validation/fusion-test/result.json",
-        "artifacts/unified-packager-validation/variant-test/result.json"
+        "artifacts/fusion-v02-beta/validation.json",
+        "artifacts/fusion-v02-beta/startup-test/result.json",
+        "artifacts/unified-packager-validation/fusion-test/result.json"
       ]
     },
     "alttp": {
       "package_abi": 2,
-      "template_sha256": "940f32bfaa532c14512c9b7c85e73c5fd8054bf05592acbc9ffaa6ea27c8cac8",
-      "reference_package_sha256": "b5a88e8e7c49a1791d8f21ff7e1a56685db9e3bfbd2e70cfe35d6b37c1823743",
+      "template_sha256": "fee91a728571f2399600a9805976b597af695ad23748a023167e0b1f7d886067",
+      "reference_package_sha256": "141a44dfe103e21465c833cac72a37edb5d0d86079d194aea45fc43574c3c3dc",
       "source_runtime": "artifacts/alttp-package-runtime",
       "evidence": [
-        "artifacts/unified-packager-validation/zelda-test/result.json",
-        "artifacts/unified-packager-validation/variant-test/result.json"
+        "artifacts/zelda-no-map-regression/result.json",
+        "artifacts/zelda-no-map-ownership-verified/validation.json",
+        "artifacts/zelda-no-map-quit-regression/result.json"
       ]
     }
   }

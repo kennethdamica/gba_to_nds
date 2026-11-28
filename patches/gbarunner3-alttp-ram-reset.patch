@@ -1,0 +1,34 @@
+--- a/code/core/arm9/source/VirtualMachine/VMSwi.s
++++ b/code/core/arm9/source/VirtualMachine/VMSwi.s
+@@ -14,2 +14,7 @@
+ arm_func vm_swi
++#ifndef GBAR3_TEST
++    ldr pc,= zeldaRamResetSwi
++.global zeldaRamResetSwiReturn
++zeldaRamResetSwiReturn:
++#endif
+     // check if this is a patch swi
+--- a/code/core/arm9/source/main.cpp
++++ b/code/core/arm9/source/main.cpp
+@@ -306,1 +306,21 @@
++// RegisterRamReset replaces guest RAM code. Its old translation bits and
++// branch metadata must not survive into the next program session.
++extern "C" void zeldaInvalidateResetRam(u32 flags)
++{
++    const auto& settings = gAppSettingsService.GetAppSettings().runSettings;
++    if (!settings.enableJit || (settings.jitPatchAddresses && settings.jitPatchAddressCount)) return;
++    if (flags & 1) {
++        memset(gJitState.eWramJitBits, 0, sizeof(gJitState.eWramJitBits));
++        memset(gJitState.eWramJitAuxBits, 0, sizeof(gJitState.eWramJitAuxBits));
++    }
++    if (flags & 2) {
++        memset(gJitState.iWramJitBits, 0, sizeof(gJitState.iWramJitBits));
++        memset(gJitState.iWramJitAuxBits, 0, sizeof(gJitState.iWramJitAuxBits));
++    }
++    if (flags & 8) {
++        memset(gJitState.vramJitBits, 0, sizeof(gJitState.vramJitBits));
++        memset(gJitState.vramJitAuxBits, 0, sizeof(gJitState.vramJitAuxBits));
++    }
++}
++
+ static void setupJit()

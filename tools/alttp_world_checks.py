@@ -90,6 +90,14 @@ def verify_perspective(root, rom, debug_address):
     check('zoom_out',shared(4200)[0x2DE3]==1 and shared(4500)[0x2DE3]==0)
     check('zoom_in',shared(5100)[0x2DE3]==1)
     check('return_to_gameplay',shared(5400)[0x2BDC]==9)
+    # Optional host capture: the native effect must remain enabled while guest
+    # IRQ handlers mask their own IRQs, and release ownership after the map.
+    if (root/'dtcm-004100.bin').exists():
+        for frame in (4100,4200,4500,5100,5400):
+            dtcm=(root/f'dtcm-{frame:06d}.bin').read_bytes()
+            # VMDtcmDefs.inc: VM_DTCM_BASE + 6 words, physical 16 KiB offset.
+            forced=struct.unpack_from('<I',dtcm,0x3E80)[0]
+            check(f'native_hblank_ownership_{frame}',bool(forced&2)==(frame!=5400))
     def counts(frame):
         return struct.unpack_from('<2I',(root/f'ram-{frame:06d}.bin').read_bytes(),debug_address-0x02000000)
     start,end=counts(4200),counts(5100)

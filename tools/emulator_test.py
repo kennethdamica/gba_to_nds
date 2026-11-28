@@ -219,6 +219,12 @@ def worker(args):
                 memory = emu.core.get_memory(RETRO_MEMORY_SYSTEM_RAM)
                 if memory is not None:
                     (root / f"ram-{frame:06d}.bin").write_bytes(bytes(memory))
+                if args.capture_tcm and emu.memory_maps:
+                    for name, address, size in (('dtcm', 0x0E000000, 0x4000), ('itcm', 0x01000000, 0x8000)):
+                        mapped = emu.memory_maps.find(address)
+                        if mapped:
+                            descriptor, offset = mapped
+                            (root / f'{name}-{frame:06d}.bin').write_bytes(bytes(descriptor.view[offset:offset+size]))
                 shared = emu.memory_maps.find(0x0F000000) if emu.memory_maps else None
                 if shared is not None:
                     descriptor, offset = shared
@@ -311,6 +317,7 @@ def main():
     parser.add_argument("--wait-package", action='store_true', help='Wait for bootstrap handoff before the gameplay input/capture timeline')
     parser.add_argument("--package-boot-frames", type=int, default=30000)
     parser.add_argument("--input-script", type=Path, help='JSON intervals {start,end,buttons?,touch?:[x,y]}; touch uses bottom-screen pixels')
+    parser.add_argument('--capture-tcm', action='store_true', help='Capture host TCM alongside screenshots for VM interrupt/reset diagnosis')
     parser.add_argument('--memory-script', type=Path, help='Test-only JSON writes to isolated emulator RAM at specified frames')
     parser.add_argument("--fusion-state", action='store_true', help='Decode US Fusion IWRAM using the patched diagnostic core')
     parser.add_argument("--assert-fusion", action='store_true', help='Verify the full scripted Fusion new-game/movement run')

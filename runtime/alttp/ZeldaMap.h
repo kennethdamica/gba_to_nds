@@ -111,6 +111,11 @@ static int currentDungeon()
     unsigned value=*(volatile const u16*)ZELDA_MAP_ADDRESS(0x03002CE2);
     return guest8(0x03002BDC)==7 && !(value&1) && value<28 ? value/2 : -1;
 }
+static bool ownsDungeonMap()
+{
+    return sDungeon>=0 && sDungeon<14 &&
+        (*(volatile const u16*)ZELDA_MAP_ADDRESS(0x02002348) & (0x8000>>sDungeon));
+}
 static void trackMap()
 {
     if (!live()) return;
@@ -131,7 +136,7 @@ static void trackMap()
 }
 static void mapTouch(unsigned x,unsigned y)
 {
-    if(sDungeon<0 || x<160 || x>=248) return;
+    if(!ownsDungeonMap() || x<160 || x>=248) return;
     int old=sFloor;
     if(y>=56 && y<80 && sFloor<highestFloor(sDungeon)) { ++sFloor; sFollowFloor=false; }
     if(y>=120 && y<144 && sFloor>lowestFloor(sDungeon)) { --sFloor; sFollowFloor=false; }
@@ -247,7 +252,7 @@ ZELDA_HOT static void drawDungeonStep(unsigned step)
         // dungeonChanged() snapshots these before starting a complete image.
         unsigned visited=sVisitedRooms[cell];
         bool here=room==sRenderedRoom && sFloor==sGameFloor;
-        sDrawRoomShape=room!=15 && (sRenderedOwnership || visited || here)?roomShape(sDungeon,room):0xFF;
+        sDrawRoomShape=room!=15 && sRenderedOwnership?roomShape(sDungeon,room):0xFF;
         sDrawRoomBase=here?160:(visited?144:128);
         return;
     }

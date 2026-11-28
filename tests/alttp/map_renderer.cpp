@@ -93,9 +93,23 @@ int main(int argc,char** argv) {
         sFloor=f; sFollowFloor=false;mapTouch(200,166);require(sFloor==f && sFollowFloor,"follow floor");
     }
     require(!memcmp(cache,(void*)hostAddress(0x06878000),sizeof(cache)),"renderer modified cached ROM data");
-    // Without a dungeon map, unseen rooms stay concealed.
-    sDungeon=1;sFloor=0;sGameFloor=0;*(u16*)hostAddress(0x02002348)=0;*(u16*)hostAddress(0x03002C0A)=0xFFFF;drawDungeon();
-    for(unsigned i=0;i<16384;++i) require(((u8*)hostAddress(kZeldaBackBuffer))[i]==128,"unseen room exposed without map");
+    // Visited/current rooms must also stay hidden until THIS dungeon's map is
+    // owned. Acquiring another dungeon's map must not reveal it or enable taps.
+    memset(hostAddress(0x02002000),15,512);
+    for(int d=0;d<14;++d) {
+        sDungeon=d;sFloor=lowestFloor(d);sGameFloor=sFloor;
+        *(u16*)hostAddress(0x03002C0A)=mapByte(layoutOffset(d));
+        for(unsigned ownership : {0u,0x8000u>>((d+1)%14)}) {
+            *(u16*)hostAddress(0x02002348)=ownership;
+            require(!ownsDungeonMap(),"wrong dungeon map grants access");
+            drawDungeon();
+            for(unsigned i=0;i<16384;++i) require(((u8*)hostAddress(kZeldaBackBuffer))[i]==128,"room exposed without map");
+            mapTouch(200,64);require(sFloor==sGameFloor,"unowned floor control active");
+        }
+        *(u16*)hostAddress(0x02002348)=0x8000u>>d;
+        require(ownsDungeonMap(),"current dungeon map not recognized");
+        require(dungeonChanged(),"map acquisition did not invalidate display");
+    }
     for(auto byte:screen) require(byte==0xA5,"renderer changed the visible bottom frame");
     for(auto byte:palette) require(byte==0xA5,"renderer changed the visible palette");
     for(unsigned i=0;i<0x18000;++i) require(displayCapture[i]==0xA5,"renderer changed the top framebuffer");

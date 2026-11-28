@@ -1,0 +1,170 @@
+[
+  {
+    "start": 600,
+    "end": 608,
+    "buttons": [
+      "a"
+    ]
+  },
+  {
+    "start": 900,
+    "end": 908,
+    "buttons": [
+      "a"
+    ]
+  },
+  {
+    "start": 1200,
+    "end": 1208,
+    "buttons": [
+      "a"
+    ]
+  },
+  {
+    "start": 1500,
+    "end": 1508,
+    "buttons": [
+      "a"
+    ]
+  },
+  {
+    "start": 1800,
+    "end": 1808,
+    "buttons": [
+      "a"
+    ]
+  },
+  {
+    "start": 2100,
+    "end": 2108,
+    "buttons": [
+      "a"
+    ]
+  },
+  {
+    "start": 2400,
+    "end": 2408,
+    "buttons": [
+      "a"
+    ]
+  },
+  {
+    "start": 2700,
+    "end": 2708,
+    "buttons": [
+      "a"
+    ]
+  },
+  {
+    "start": 3000,
+    "end": 3008,
+    "buttons": [
+      "a"
+    ]
+  },
+  {
+    "start": 3500,
+    "end": 3510,
+    "buttons": [
+      "start"
+    ]
+  },
+  {
+    "start": 3700,
+    "end": 3710,
+    "buttons": [
+      "down"
+    ]
+  },
+  {
+    "start": 3800,
+    "end": 3810,
+    "buttons": [
+      "a"
+    ]
+  },
+  {
+    "start": 4100,
+    "end": 4110,
+    "buttons": [
+      "a"
+    ]
+  },
+  {
+    "start": 4500,
+    "end": 4510,
+    "buttons": [
+      "down"
+    ]
+  },
+  {
+    "start": 4600,
+    "end": 4610,
+    "buttons": [
+      "a"
+    ]
+  },
+  {
+    "start": 5600,
+    "end": 5608,
+    "buttons": [
+      "a"
+    ]
+  },
+  {
+    "start": 5900,
+    "end": 5908,
+    "buttons": [
+      "a"
+    ]
+  },
+  {
+    "start": 6200,
+    "end": 6208,
+    "buttons": [
+      "a"
+    ]
+  },
+  {
+    "start": 6500,
+    "end": 6508,
+    "buttons": [
+      "a"
+    ]
+  },
+  {
+    "start": 6800,
+    "end": 6808,
+    "buttons": [
+      "a"
+    ]
+  },
+  {
+    "start": 7100,
+    "end": 7108,
+    "buttons": [
+      "a"
+    ]
+  },
+  {
+    "start": 7400,
+    "end": 7408,
+    "buttons": [
+      "a"
+    ]
+  },
+  {
+    "start": 7700,
+    "end": 7708,
+    "buttons": [
+      "a"
+    ]
+  },
+  {
+    "start": 8000,
+    "end": 8008,
+    "buttons": [
+      "a"
+    ]
+  }
+]

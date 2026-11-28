@@ -11,3 +11,21 @@
      // Don't tigger hblank irq on scanlines beyond the gba screen
      mov r13, #0x04000000
      ldrh lr, [r13, #6]
+--- a/code/core/arm9/gbarunner9.ld
++++ b/code/core/arm9/gbarunner9.ld
+@@ -234,2 +234,5 @@
+ 		KEEP (JitThumbUndefinedBx.o(.itcm))
++		/* Fit the scanline hook in existing ITCM padding, not slower VRAM. */
++		KEEP (*(.zelda.hblank))
++		ASSERT(. <= 0x2000, "Zelda HBlank hook exceeds ITCM gap");
+ 		. = 0x2000;
+--- a/code/core/arm9/source/Peripherals/DmaTransfer.c
++++ b/code/core/arm9/source/Peripherals/DmaTransfer.c
+@@ -53,2 +53,7 @@
++#ifndef GBAR3_TEST
++        extern u32 gZeldaNativeHblank;
++        // Stopping a guest DMA channel must not disable the native map effect.
++        if (gZeldaNativeHblank) return;
++#endif
+         vm_forcedIrqMask &= ~(1 << 1);
+         u32 gbaDispStat = *(u16*)&emu_ioRegisters[4];

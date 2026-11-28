@@ -1,6 +1,6 @@
 .syntax unified
 .arm
-.section ".zelda.hot", "ax"
+.section ".zelda.hblank", "ax"
 .align 2
 .global zeldaWorldMapHblank
 .type zeldaWorldMapHblank, %function
