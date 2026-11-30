@@ -1,12 +1,26 @@
-gba-ds-pack 0.2.0 — preview
+gba-ds-pack 0.3.0 — preview
 
 On Windows, no Wine installation is needed.
-One executable creates DS packages for Metroid Fusion and Zelda: A Link to
+The GBA DS desktop app creates DS packages for Metroid Fusion and Zelda: A Link to
 the Past & Four Swords (ALttP adventure). Supply your own ROM and GBA BIOS.
 No Python, Docker, emulator or compiler installation is needed. Works offline.
 No game ROM, game graphics or BIOS is included.
 
-USAGE (Windows x64, PowerShell)
+START HERE (Windows x64)
+
+1. Extract the ZIP, then double-click GBA DS.exe.
+2. Choose your game .gba file. The app detects and checks the game.
+3. Choose your GBA BIOS .bin file or ZIP.
+4. Click Create DS file, then choose where to save it.
+5. Click Open containing folder and copy the file to your flashcart SD card.
+
+Everything runs locally. No terminal is needed. Existing files are kept;
+choose a different filename or folder if the destination already exists.
+Copy diagnostic details provides information for support; review paths before sharing.
+Developer CLI-only builds omit GBA DS.exe; use the commands below for those.
+This preview is not Authenticode-signed. See the release status below.
+
+OPTIONAL COMMAND LINE (PowerShell)
 
   .\gba-ds-pack.exe "Metroid Fusion (USA).gba" --bios bios.bin -o Fusion.nds
   .\gba-ds-pack.exe "Zelda ALttP (USA).gba" --bios bios.bin -o Zelda.nds

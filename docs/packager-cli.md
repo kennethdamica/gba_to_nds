@@ -117,7 +117,7 @@ power-loss atomicity is not promised.
 ## Automated builds and releases
 
 Pushes to `main` build both native platform executables and retain tested ZIPs
-as Actions artifacts. Pushing a matching version tag, such as `v0.2.0`, rebuilds
+as Actions artifacts. Pushing a matching version tag, such as `v0.3.0`, rebuilds
 and publishes a GitHub prerelease with both ZIPs and checksums.
 [GitHub publishing](github-setup.md) describes the workflow and release steps.
 CI uses no game data; it verifies templates against locally validated hashes.
@@ -130,7 +130,7 @@ Start with [development setup](development.md). Build both runtimes:
 .venv/bin/python -m pip install -r requirements-packager.txt
 .venv/bin/python tools/build_dual_screen.py --hardware-diagnostics
 .venv/bin/python tools/build_dual_screen.py --game alttp --package-template
-.venv/bin/python tools/build_packager.py --output artifacts/packager-0.2.0
+.venv/bin/python tools/build_packager.py --output artifacts/packager-0.3.0
 ```
 
 The freezer checks each template against its build manifest, source hashes and
@@ -143,13 +143,17 @@ manifests, and the compatibility digest JSON. The freezer does not recursively
 collect artifacts, ROMs, BIOS files, saves or generated game packages.
 Templates with populated NitroFS or mismatched checksums are rejected.
 
-Windows x64 can be built on this Mac with the pinned Windows CPython/PyInstaller
+The build script now includes the desktop app by default and requires a Python
+installation with Tcl/Tk. See the [desktop build guide](development.md).
+Pass `--cli-only` when only the command-line executable is needed.
+
+The Windows x64 **CLI** can be built on this Mac with the pinned Windows CPython/PyInstaller
 under Wine in Docker:
 
 ```sh
 .venv/bin/python tools/build_windows_packager.py \
-  --output artifacts/packager-0.2.0 \
-  --test-output artifacts/packager-0.2.0-windows-test
+  --output artifacts/packager-0.3.0 \
+  --test-output artifacts/packager-0.3.0-windows-test
 ```
 
 The helper verifies cached/downloaded Python and wheel checksums; its Docker
@@ -158,11 +162,15 @@ Windows users receive a real standalone PE executable and need none of these
 developer dependencies. Native Windows developers can instead run
 `tools/build_packager.py` with the same runtime artifacts and pinned Python
 requirements. Wine testing does not replace native Windows testing.
+NuGet Python in the Wine image lacks Tcl/Tk; the helper produces CLI-only ZIPs.
+The desktop Windows app is built on native Windows, including by release CI.
 
 Outputs under the chosen build directory:
 
 - `macos-arm64/gba-ds-pack` and `windows-x86_64/gba-ds-pack.exe`.
-- `gba-ds-pack-0.2.0-<platform>-preview.zip`, including usage and license notices.
+- `macos-arm64/GBA DS.app` or `windows-x86_64/GBA DS.exe` in desktop builds.
+- `gba-ds-pack-0.3.0-<platform>-preview.zip`, including usage and license notices;
+  CLI-only builds use the `gba-ds-cli-` prefix instead.
 - Per-platform `build.json`, recording executable, runtime and source hashes.
 
 Generated files are ignored and are not in Git. Publish only the intended
@@ -177,8 +185,8 @@ source control. Existing output directories are refused.
 .venv/bin/python -m unittest discover -s tests/alttp -v
 .venv/bin/python tools/test_package_variants.py --output artifacts/variant-test-new
 .venv/bin/python tools/test_packager_cli.py \
-  --executable artifacts/packager-0.2.0/macos-arm64/gba-ds-pack \
-  --output artifacts/packager-0.2.0-macos-test
+  --executable artifacts/packager-0.3.0/macos-arm64/gba-ds-pack \
+  --output artifacts/packager-0.3.0-macos-test
 ```
 
 Local tests require user-supplied game/BIOS files. The executable test runs the

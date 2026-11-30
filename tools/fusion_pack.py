@@ -9,7 +9,7 @@ import zipfile
 from game_profiles import FUSION, ALTTP
 from package_fusion import DEFAULT_RUNTIME, build, inspect_package
 
-VERSION = '0.2.0'
+VERSION = '0.3.0'
 PROFILES = {p.key: p for p in (FUSION, ALTTP)}
 
 

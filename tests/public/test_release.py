@@ -11,6 +11,7 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT/'tools'))
 from check_release import check_archives, check_tag, PLATFORMS
 from fusion_pack import VERSION
+from desktop_release import desktop_name
 
 
 class ReleaseTests(unittest.TestCase):
@@ -25,6 +26,12 @@ class ReleaseTests(unittest.TestCase):
                                                             for key, value in lock['games'].items()})
             entries = {executable: binary, 'README.txt': b'Fixture',
                        'THIRD_PARTY_NOTICES.txt': b'Fixture', 'licenses/Python-LICENSE.txt': b'Fixture'}
+            bundle = desktop_name(platform)
+            desktop = {bundle: binary} if platform.startswith('windows') else {
+                bundle+'/Contents/MacOS/GBA DS': binary, bundle+'/Contents/Info.plist': b'Fixture plist'}
+            entries.update(desktop)
+            report['desktop_files'] = {name: dict(sha256=hashlib.sha256(data).hexdigest(), bytes=len(data))
+                                       for name, data in desktop.items()}
             entries.update({'licenses/'+p.name: p.read_bytes() for p in (ROOT/'licenses').glob('*.txt')})
             if change:
                 change(entries, report)
@@ -62,6 +69,9 @@ class ReleaseTests(unittest.TestCase):
             lambda entries, report: entries.pop('licenses/Python-LICENSE.txt'),
             lambda entries, report: report.update(executable_sha256='wrong'),
             lambda entries, report: report.update(runtimes={}),
+            lambda entries, report: report.update(desktop_files={}),
+            lambda entries, report: entries.update({next(iter(report['desktop_files'])): b'changed desktop'}),
+            lambda entries, report: entries.update({'GBA DS.app/extra.gba': b'private input'}),
         ]
         for index, change in enumerate(changes):
             with self.subTest(case=index), tempfile.TemporaryDirectory() as directory:

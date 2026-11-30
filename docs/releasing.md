@@ -35,6 +35,8 @@ the candidate source tree. It is not a comprehensive secret or history scanner.
   dependency notices and any required source distribution.
 - [ ] Build from reviewed source with the validated runtime lock.
 - [ ] Run the frozen-executable suite and inspect its bundled-file audit.
+- [ ] Run `tests/gui` in a native desktop session and `tools/test_desktop_release.py`
+  against the frozen app. Check the native open/save dialogs and final ZIP extraction.
 - [ ] Run local package/emulator acceptance on the generated NDS, including
   extraction, subsequent launch and save preservation.
 - [ ] Test the Windows executable on native Windows 10/11, including paths,

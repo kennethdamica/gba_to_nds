@@ -36,6 +36,8 @@ Python: https://www.python.org/ — PSF license and bundled dependency notices.
 PyInstaller: https://pyinstaller.org/ — GPL with the bootloader distribution
 exception. Its license and available Python/package notices accompany this
 preview under licenses/. PyInstaller build tools are not DS runtime code.
+Tcl/Tk: https://www.tcl.tk/ — desktop window toolkit, bundled by PyInstaller.
+Tcl and Tk license texts accompany the app as tcl-license.txt and tk-license.txt.
 
 Collected third-party notices
 =============================

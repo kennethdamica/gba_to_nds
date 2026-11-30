@@ -67,7 +67,8 @@ def main():
               '--mount', f'type=bind,source={ROOT},target=/project',
               '-e', 'FUSION_BUILD_ENV=Windows CPython 3.13.7 under Wine 10 on Debian trixie amd64',
               IMAGE, '/usr/lib/wine/wine64', '/python/tools/python.exe']
-    run([*docker, 'Z:/project/tools/build_packager.py', '--output', 'Z:/project/'+output.as_posix()])
+    # NuGet Python intentionally omits Tcl/Tk. Desktop releases use native Windows CI.
+    run([*docker, 'Z:/project/tools/build_packager.py', '--cli-only', '--output', 'Z:/project/'+output.as_posix()])
     if test_output:
         run([*docker, 'Z:/project/tools/test_packager_cli.py', '--executable',
              'Z:/project/'+output.as_posix()+'/windows-x86_64/gba-ds-pack.exe',

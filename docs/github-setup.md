@@ -1,9 +1,9 @@
 # GitHub publishing and automated releases
 
 The source repository is
-[kennethdamica/metroid_fusion_gba_ds](https://github.com/kennethdamica/metroid_fusion_gba_ds).
+[kennethdamica/gba_to_nds](https://github.com/kennethdamica/gba_to_nds).
 The project now supports Fusion and Zelda under the **GBA DS** name; the existing
-repository URL is retained.
+repository is now named `gba_to_nds`.
 
 ## Push source changes
 
@@ -36,10 +36,12 @@ version tags and manual dispatch:
    using the pinned devkitARM image.
 2. Require exact matches with `release/packager/runtime-lock.json` and verify
    the runtime source hashes. Transfer only the two templates and manifests.
-3. Freeze one executable on native Windows x64 and one on Apple Silicon macOS.
-4. Run public tests and the actual frozen CLI from an isolated directory with
-   an empty PATH. Audit the executable's bundled runtime files.
-5. Audit the two ZIPs, provenance and license notices, then generate `SHA256SUMS`.
+3. Freeze the desktop app and optional CLI on native Windows x64 and Apple Silicon macOS.
+4. Run public tests, native window tests, and both frozen apps from an isolated
+   directory with an empty PATH. Audit the CLI's bundled runtime files and
+   check the GUI's background validation and bundled runtime availability.
+5. Audit the two ZIPs, desktop file hashes/symlinks, provenance and license
+   notices, then generate `SHA256SUMS`.
 6. On a version-tag push only, publish the tested ZIPs/checksums as a GitHub
    **prerelease**. Ordinary `main` pushes and manual runs produce Actions
    artifacts without publishing a release.
@@ -61,11 +63,11 @@ runtime changes, complete local gameplay/save tests before updating its lock;
 do not bypass the lock to make CI green.
 
 Commit/push those changes and wait for **Build packagers** to pass on `main`.
-Then tag that tested commit, using the exact CLI version (example: `0.2.0`):
+Then tag that tested commit, using the exact CLI version (example: `0.3.0`):
 
 ```sh
-git tag v0.2.0
-git push origin v0.2.0
+git tag v0.3.0
+git push origin v0.3.0
 ```
 
 The tag workflow rebuilds and retests before publishing. Tag and CLI version
@@ -82,7 +84,7 @@ executables belong in release assets, not Git history.
 ## Test limits
 
 Hosted CI runs no copyrighted game data. Runtime hash checks connect CI builds
-to local gameplay evidence; native CLI smoke tests do not establish Windows
+to local gameplay evidence; native GUI/CLI smoke tests do not establish Windows
 game-package acceptance, DS hardware compatibility or arbitrary hack support.
 Executables remain unsigned on Windows and ad-hoc signed, without notarization,
 on macOS. See [release readiness](releasing.md) and the

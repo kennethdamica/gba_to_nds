@@ -10,6 +10,7 @@ from fusion_pack import VERSION
 from package_fusion import ROOT
 from release_checks import validated_runtimes
 from check_repository import BINARY_SUFFIXES
+from desktop_release import validate_desktop_members
 
 PLATFORMS = ('macos-arm64', 'windows-x86_64')
 
@@ -35,16 +36,18 @@ def check_archives(directory, *, expected_commit=None):
             members = archive.namelist()
             if len(members) != len(set(members)) or not required.issubset(members):
                 raise ValueError('Duplicate or missing release archive members')
+            report = json.loads(archive.read('gba-ds-pack/build.json'))
+            desktop_members = validate_desktop_members(archive, report, platform)
             for member in members:
                 parts = PurePosixPath(member).parts
                 license_file = (len(parts) == 3 and parts[:2] == ('gba-ds-pack', 'licenses') and
                                 parts[2] not in ('.', '..') and '\\' not in member and
                                 PurePosixPath(member).suffix.lower() not in BINARY_SUFFIXES)
-                if member not in required and not license_file:
+                if member not in required and not license_file and member not in desktop_members:
                     raise ValueError('Unexpected release archive member: ' + member)
                 if archive.getinfo(member).file_size > 64*1024*1024:
                     raise ValueError('Unexpectedly large release member')
-                if member != 'gba-ds-pack/'+executable:
+                if member != 'gba-ds-pack/'+executable and member not in desktop_members:
                     content = archive.read(member).decode('utf-8')
                     if '\0' in content:
                         raise ValueError('Binary data in a release text member')
@@ -53,7 +56,6 @@ def check_archives(directory, *, expected_commit=None):
             for notice in (ROOT/'licenses').glob('*.txt'):
                 if archive.read('gba-ds-pack/licenses/'+notice.name) != notice.read_bytes():
                     raise ValueError('Missing or changed third-party notice: ' + notice.name)
-            report = json.loads(archive.read('gba-ds-pack/build.json'))
             binary = archive.read('gba-ds-pack/'+executable)
             if (report['version'] != VERSION or report['platform'] != platform or
                     report['executable_sha256'] != hashlib.sha256(binary).hexdigest() or

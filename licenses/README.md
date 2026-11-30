@@ -27,6 +27,8 @@ executables and a packaging-update record.
 | [openssl-apache-2.0.txt](openssl-apache-2.0.txt) | OpenSSL 3.6.0 `LICENSE.txt` from the local Homebrew installation; Apache 2.0 license text |
 | [xz-copying.txt](xz-copying.txt) | XZ Utils 5.8.1 `COPYING`; distinguishes liblzma's 0BSD terms from other tools in the source package |
 | [mpdecimal-bsd.txt](mpdecimal-bsd.txt) | mpdecimal 4.0.1 `COPYRIGHT.txt` from the local Homebrew installation |
+| [tcl-license.txt](tcl-license.txt) | Tcl 8.6.14 `license.terms`, copied from the installed Tcl/Tk distribution's license directory |
+| [tk-license.txt](tk-license.txt) | Tk 8.6.14 `license.terms`, copied from the installed `tk8.6/demos` directory |
 
 The packager build copies the collected `.txt` notices into its distribution
 alongside Python and installed build-package notices. Exact native dependency

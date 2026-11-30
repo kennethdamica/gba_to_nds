@@ -42,15 +42,42 @@ known execution stall and is not the release template. The
 Zelda uses `artifacts/alttp-package-runtime/sdcard/ZeldaTemplate.nds`.
 Do not update that lock just to make a changed build pass.
 
+## Run and build the desktop app
+
+The desktop app uses Python's Tkinter. Use a Python installation with Tcl/Tk
+(the python.org Windows/macOS installers include it). Check with
+`python -m tkinter`; Homebrew Python may need its matching `python-tk` package.
+Tcl/Tk is bundled into the finished app; users install no Python dependencies.
+
+```sh
+python tools/gba_ds_app.py
+python -m unittest discover -s tests/gui -v
+```
+
+The window tests require a desktop session (or `xvfb-run` on Linux). They test
+error recovery without game data and additionally create both packages through
+the window when local ROM/BIOS fixtures are available. The latter test is
+explicitly skipped on public CI. Headless validation remains in `tests/public`.
+
+The GUI shares the package builder and its atomic no-overwrite behavior with
+the CLI. Its initial release accepts verified original games; experimental
+variants remain available through the CLI. It never uploads input files.
+
 ## Build standalone packagers
 
-For a native Apple Silicon Mac executable:
+For a native Apple Silicon Mac desktop app and CLI, using a Tcl/Tk-enabled venv:
 
 ```sh
 .venv/bin/python tools/build_packager.py
 ```
 
-For a Windows x64 executable built locally on the Mac:
+For the Windows desktop app, run the same build script on Windows with
+Tcl/Tk-enabled Python and the validated runtime artifacts. Release CI does this
+natively. The ZIP contains `GBA DS.exe` and the optional `gba-ds-pack.exe`.
+The Mac ZIP contains `GBA DS.app` and `gba-ds-pack`; framework symlinks are
+preserved in the archive.
+
+For a Windows **CLI-only** executable built locally on the Mac:
 
 ```sh
 .venv/bin/python tools/build_windows_packager.py --output artifacts/packager
@@ -58,14 +85,27 @@ For a Windows x64 executable built locally on the Mac:
 
 Both include the two validated game runtimes above. Outputs are placed under
 `artifacts/packager/macos-arm64/` and `artifacts/packager/windows-x86_64/`, with
-platform-specific preview ZIPs beside them. Existing platform output directories
+platform-specific preview ZIPs beside them. CLI-only ZIPs use the distinct
+`gba-ds-cli-` prefix and cannot pass the desktop release audit. Existing platform output directories
 are refused; use `--output artifacts/packager-next` for a subsequent build.
 
-The Windows helper verifies downloaded Windows Python and wheel hashes, builds
+The Wine helper's NuGet Python does not include Tcl/Tk, so it explicitly uses
+`--cli-only`. The Windows helper verifies downloaded Windows Python and wheel hashes, builds
 an isolated Wine image, then freezes the executable with networking disabled.
 The resulting executable requires neither Python nor Wine on Windows.
 [The CLI guide](packager-cli.md) also covers native Windows freezing with an
 already-built template and the limits of Wine-based testing.
+
+Verify the frozen app outside the checkout with Python/PATH removed:
+
+```sh
+python tools/test_desktop_release.py --app "artifacts/packager/macos-arm64/GBA DS.app" \
+  --output artifacts/desktop-smoke.json
+```
+
+On Windows, pass `artifacts/packager/windows-x86_64/GBA DS.exe` instead.
+The check opens a real window, exercises background validation and error
+recovery, checks bundled runtimes, then closes. CI runs it on both platforms.
 
 ## Generate a local game package
 
