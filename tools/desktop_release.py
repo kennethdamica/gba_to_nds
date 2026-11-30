@@ -2,7 +2,6 @@
 import hashlib
 import os
 from pathlib import PurePosixPath
-import posixpath
 import stat
 import zipfile
 
@@ -29,6 +28,38 @@ def archive_member(archive, path, name):
         archive.write(path, name)
 
 
+def resolve_bundle_link(files, bundle, name, target):
+    """Resolve every path component, including framework Versions/Current links."""
+    pending = list(PurePosixPath(name).parent.parts) + list(PurePosixPath(target).parts)
+    resolved = []
+    hops = 0
+    while pending:
+        part = pending.pop(0)
+        if part == '.':
+            continue
+        if part == '..':
+            if len(resolved) <= 1:
+                raise ValueError('Desktop symlink escapes its bundle: ' + name)
+            resolved.pop()
+            continue
+        resolved.append(part)
+        if resolved[0] != bundle:
+            raise ValueError('Desktop symlink escapes its bundle: ' + name)
+        entry = files.get('/'.join(resolved), {})
+        if 'symlink' in entry:
+            hops += 1
+            link = entry['symlink']
+            if hops > 64 or not link or PurePosixPath(link).is_absolute() or '\\' in link:
+                raise ValueError('Invalid or cyclic desktop symlink: ' + name)
+            resolved.pop()
+            pending = list(PurePosixPath(link).parts) + pending
+    path = '/'.join(resolved)
+    if (not path.startswith(bundle + '/') or
+            not any(n == path or n.startswith(path + '/') for n in files)):
+        raise ValueError('Missing desktop symlink target: ' + name)
+    return path
+
+
 def validate_desktop_members(archive, report, platform):
     """Require a complete app manifest; reject escaping links and private inputs."""
     bundle = desktop_name(platform)
@@ -51,11 +82,10 @@ def validate_desktop_members(archive, report, platform):
         is_link = stat.S_ISLNK(info.external_attr >> 16)
         if 'symlink' in expected:
             target = expected['symlink']
-            resolved = posixpath.normpath(posixpath.join(posixpath.dirname(name), target))
-            if (not is_link or content.decode('utf-8') != target or posixpath.isabs(target) or
-                    '\\' in target or not resolved.startswith(bundle + '/') or
-                    not any(n == resolved or n.startswith(resolved + '/') for n in files)):
+            if (not is_link or content.decode('utf-8') != target or not target or
+                    PurePosixPath(target).is_absolute() or '\\' in target):
                 raise ValueError('Invalid desktop symlink: ' + name)
+            resolve_bundle_link(files, bundle, name, target)
         elif (is_link or expected != dict(sha256=hashlib.sha256(content).hexdigest(), bytes=len(content))):
             raise ValueError('Desktop member provenance mismatch: ' + name)
     return {'gba-ds-pack/' + name for name in files}

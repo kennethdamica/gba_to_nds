@@ -13,7 +13,7 @@ import zipfile
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT/'tools'))
 from desktop_packager import InputError, create_package, friendly_error, validate_bios, validate_game
-from desktop_release import archive_member, describe_bundle, validate_desktop_members
+from desktop_release import archive_member, describe_bundle, resolve_bundle_link, validate_desktop_members
 from game_profiles import FUSION
 
 
@@ -66,6 +66,22 @@ class DesktopTests(unittest.TestCase):
         self.assertIn('permissions', friendly_error(PermissionError()))
         self.assertIn('existing file', friendly_error(FileExistsError()))
         self.assertIn('missing', friendly_error(FileNotFoundError()))
+
+    def test_framework_links_resolve_through_current_directory(self):
+        bundle = 'GBA DS.app'
+        framework = bundle + '/Contents/Frameworks/Python.framework'
+        files = {
+            framework + '/Python': {'symlink': 'Versions/Current/Python'},
+            framework + '/Versions/Current': {'symlink': '3.13'},
+            framework + '/Versions/3.13/Python': {'sha256': 'fixture'},
+        }
+        self.assertEqual(resolve_bundle_link(files, bundle, framework + '/Python', 'Versions/Current/Python'),
+                         framework + '/Versions/3.13/Python')
+        for target in ('../../../../../outside', 'Current', 'missing', '/outside'):
+            with self.subTest(target=target):
+                files[framework + '/Versions/Current'] = {'symlink': target}
+                with self.assertRaises(ValueError):
+                    resolve_bundle_link(files, bundle, framework + '/Python', 'Versions/Current/Python')
 
     @unittest.skipIf(os.name == 'nt', 'macOS bundle symlinks')
     def test_bundle_zip_preserves_links_and_rejects_escape(self):
