@@ -199,9 +199,10 @@ class PackagerApp:
             else:
                 self.output, profile, report = result
                 self.message.configure(text=f'Created {self.output.name} — ready for your DS.', foreground='#1e704c')
+                free_mib = (profile.rom_bytes + 1024*1024 - 1)//(1024*1024) + 1
                 self.next_steps.configure(text=f'Copy it to the top level of your flashcart SD card as {profile.filename}.\n'
-                                          'Leave about 9 MiB extra free for the first launch.\n'
-                                          'Keep your existing _fusion and _alttp folders — they contain your saves.')
+                                          f'Leave about {free_mib} MiB extra free for the first launch.\n'
+                                          f'Keep your existing {profile.directory} folder and its contents — they contain your saves.')
                 self.reveal_button.configure(state='normal')
                 self.diagnostics = f'GBA DS {VERSION}\n{platform.platform()}\n' + json.dumps(
                     dict(output=str(self.output), game=profile.key, package_sha256=report['package_sha256']), indent=2)

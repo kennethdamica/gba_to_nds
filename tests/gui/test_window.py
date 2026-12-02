@@ -56,7 +56,8 @@ class WindowTests(unittest.TestCase):
     def test_real_games_through_window(self):
         bios = ROOT/'gba_bios.zip'
         games = [('Metroid Fusion (USA).gba', 'Fusion.nds', 'fusion'),
-                 ('Legend of Zelda, The - A Link to the Past & Four Swords (USA).gba', 'Zelda.nds', 'alttp')]
+                 ('Legend of Zelda, The - A Link to the Past & Four Swords (USA).gba', 'Zelda.nds', 'alttp'),
+                 ('Pokemon - Emerald Version (USA, Europe).gba', 'Emerald.nds', 'emerald')]
         if not bios.exists() or not all((ROOT/name).exists() for name, _, _ in games):
             self.skipTest('Local game and BIOS inputs required for real GUI packaging')
         for name, filename, key in games:
@@ -76,6 +77,8 @@ class WindowTests(unittest.TestCase):
                 self.assertEqual(self.app.output, output, self.app.diagnostics)
                 self.assertEqual(inspect_package(output, profile=None)['game'], key)
                 self.assertIn('contain your saves', self.app.next_steps.cget('text'))
+                self.assertIn('_'+key, self.app.next_steps.cget('text'))
+                self.assertIn('17 MiB' if key == 'emerald' else '9 MiB', self.app.next_steps.cget('text'))
                 self.assertFalse(output.with_suffix('.manifest.json').exists())
                 before = output.read_bytes()
                 with patch('gba_ds_app.filedialog.asksaveasfilename', return_value=str(output)), \

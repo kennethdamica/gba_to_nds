@@ -23,6 +23,7 @@ Known originals are detected by SHA-1:
 | --- | --- | --- |
 | `fusion` | Metroid Fusion, USA revision 0, 8 MiB | `ca33f4348c2c05dd330d37b97e2c5a69531dfe87` |
 | `alttp` | A Link to the Past & Four Swords, USA revision 0, 8 MiB; ALttP adventure | `a272055abbbf6c26b0cd54c87395d01699589161` |
+| `emerald` | Pokemon Emerald, USA/Europe revision 0, 16 MiB | `f3ae088181bf583e55daf962a92bb46f4f1d07b7` |
 
 An unknown hash fails by default. To try a variant, explicitly select its adapter:
 
@@ -31,12 +32,12 @@ An unknown hash fails by default. To try a variant, explicitly select its adapte
   --allow-unsupported-rom -o Zelda.nds --manifest
 ```
 
-Use `--game fusion` for Fusion. The override requires `--game`; the packager
+Use `--game fusion` for Fusion or `--game emerald` for Emerald. The override requires `--game`; the packager
 does not guess an unknown ROM's adapter from its filename. An explicit adapter
 that conflicts with a known ROM is rejected.
 
 The override relaxes **only the full-ROM identity requirement**. It still
-requires the supported game code, region, revision, exact 8 MiB size, valid GBA
+requires the supported game code, region, revision, exact size (8 MiB, or 16 MiB for Emerald), valid GBA
 header and matching protected code/data ranges. Zelda's adapter graphics also
 undergo compressed-stream bounds and map palette-index checks. The protected
 range offsets and SHA-256 digests live in `tools/rom_compatibility.json`; no
@@ -55,7 +56,7 @@ checks performed, extracted-data directory and save path.
 ## Output and save behavior
 
 `-o` selects any new `.nds` path, creating parent directories if needed. The
-default is `Fusion.nds` or `Zelda.nds` in the current directory. Inputs are only
+default is `Fusion.nds`, `Zelda.nds`, or `Emerald.nds` in the current directory. Inputs are only
 read. Existing packages, companion reports and dangling output symlinks are
 never overwritten. `--manifest` adds a companion report; otherwise only the NDS
 is created.
@@ -67,12 +68,12 @@ is created.
 ```
 
 Exit codes: 0 success, 1 validation/file error, 2 command usage error,
-130 cancellation. Inspection auto-detects either game's package and is read-only.
+130 cancellation. Inspection auto-detects the game's package and is read-only.
 
-Copy the output to the flashcart SD root as `Fusion.nds` or `Zelda.nds`.
+Copy the output to the flashcart SD root as `Fusion.nds`, `Zelda.nds`, or `Emerald.nds`.
 These names support launchers that supply no launch path. Keep the existing
-`_fusion` and `_alttp` directories. A writable DLDI flashcart and about 9 MiB
-free beyond each package are required for extraction.
+`_fusion`, `_alttp`, and `_emerald` directories. A writable DLDI flashcart and
+about 9 MiB free beyond each package (17 MiB for Emerald) are required for extraction.
 
 Each ROM has a separate identity:
 
@@ -81,6 +82,8 @@ _fusion/<actual ROM SHA-1>/v1/{rom.gba,bios.bin,config.json}
 _fusion/<actual ROM SHA-1>/rom.sav
 _alttp/<actual ROM SHA-1>/v1/{rom.gba,bios.bin,config.json}
 _alttp/<actual ROM SHA-1>/rom.sav
+_emerald/<actual ROM SHA-1>/v1/{rom.gba,bios.bin,config.json}
+_emerald/<actual ROM SHA-1>/rom.sav
 ```
 
 Known originals keep their existing paths. Different variants get distinct
@@ -124,21 +127,23 @@ CI uses no game data; it verifies templates against locally validated hashes.
 
 ## Developer builds
 
-Start with [development setup](development.md). Build both runtimes:
+Start with [development setup](development.md). Build all three runtimes:
 
 ```sh
 .venv/bin/python -m pip install -r requirements-packager.txt
 .venv/bin/python tools/build_dual_screen.py --hardware-diagnostics
 .venv/bin/python tools/build_dual_screen.py --game alttp --package-template
+.venv/bin/python tools/build_dual_screen.py --game emerald --package-template
 .venv/bin/python tools/build_packager.py --output artifacts/packager-0.4.0
 ```
 
 The freezer checks each template against its build manifest, source hashes and
 `release/packager/runtime-lock.json`. Update that lock only after validating the
 new packages in patched melonDS. Fusion uses the working hardware-diagnostic
-runtime; Zelda uses `artifacts/alttp-package-runtime`.
+runtime; Zelda uses `artifacts/alttp-package-runtime` and Emerald uses
+`artifacts/emerald-package-runtime`.
 
-The explicit data allowlist contains two runtime-only NDS templates, their two
+The explicit data allowlist contains three runtime-only NDS templates, their three
 manifests, and the compatibility digest JSON. The freezer does not recursively
 collect artifacts, ROMs, BIOS files, saves or generated game packages.
 Templates with populated NitroFS or mismatched checksums are rejected.
@@ -191,7 +196,7 @@ source control. Existing output directories are refused.
 
 Local tests require user-supplied game/BIOS files. The executable test runs the
 actual binary from an isolated Unicode directory with an empty PATH. It tests
-both games, the experimental override, save paths, compatibility rejection,
+all three games, the experimental override, save paths, compatibility rejection,
 JSON output, read-only inspection, existing-file protection and the frozen data
 allowlist. Generated packages must match the gameplay-tested release hashes.
 
@@ -200,16 +205,17 @@ second launch, save preservation, interrupted extraction recovery and corrupted
 payload/bounds rejection. `tools/test_alttp.py` exercises gameplay, inventory,
 maps and repeat launch. `tools/test_package_variants.py` tests extraction/reuse,
 variant/original save isolation, payload corruption and manifest opt-in checks
-for both games. It uses synthetic identity changes, not third-party hacks.
+for all three games. It uses synthetic identity changes, not third-party hacks.
 
 ## Menu banners and release status
 
-Both packages have original code-drawn icons and game-specific titles:
-**Metroid Fusion / DS** and **The Legend of Zelda / A Link to the Past / DS**.
+All three packages have original code-drawn icons and game-specific titles:
+**Metroid Fusion / DS**, **The Legend of Zelda / A Link to the Past / DS**, and
+**Pokemon Emerald / DS**.
 `tools/nds_banner.py` updates all six language titles and CRC, rejecting overlap
 with executable or filesystem data.
 
-This remains a local preview. macOS has an ad-hoc signature, not Developer ID
+This remains a preview. macOS has an ad-hoc signature, not Developer ID
 signing/notarization. Windows is unsigned; native Windows game-package acceptance is
 outstanding (CI covers the ROM-free executable). See [release readiness](releasing.md) and
 [third-party notices](../release/packager/THIRD_PARTY_NOTICES.txt) for unresolved
