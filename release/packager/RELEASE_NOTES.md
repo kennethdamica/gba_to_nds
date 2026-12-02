@@ -1,35 +1,38 @@
-**v0.3.0 adds a desktop app: no command line required.**
+**v0.4.0 adds Pokemon Emerald and lid sleep for all three games.**
 
-One standalone desktop app per platform, supporting **Metroid Fusion** and
-**Zelda: A Link to the Past**. Supply your own supported GBA ROM and BIOS;
-no Python, Docker or emulator installation is required.
+- **Pokemon Emerald:** create `Emerald.nds` with the game's Hoenn map artwork,
+  location label and live trainer marker on the bottom screen. Supports the
+  original English USA/Europe revision 0 ROM.
+- **DS Lite encounter fix:** handles Emerald's split-screen battle transition
+  directly on the DS. The reported random-encounter crash is confirmed fixed
+  on DS Lite with DSpico.
+- **Lid sleep:** suspend gameplay and audio by closing the lid, then reopen to
+  resume. Included for Emerald, Metroid Fusion and Zelda: A Link to the Past.
+  Emerald also includes the revised storage/audio handoff for intro sleep.
+- The desktop app and optional CLI now recognize all three games. Each platform
+  still uses one packager, with no Python, Docker or emulator installation needed.
 
-- Windows x64: extract the Windows ZIP and double-click **GBA DS.exe**.
-- Apple Silicon macOS: extract the Mac ZIP and double-click **GBA DS.app**.
-- Choose your game and BIOS, click **Create DS file**, and choose where to save.
-  The app validates both inputs, keeps existing files, and shows SD-card instructions.
-- Everything runs locally; no files are uploaded and no terminal is required.
-- The optional `gba-ds-pack` CLI is also included. Run it with `--help` for commands.
-- Experimental variants use the CLI with `--game` plus `--allow-unsupported-rom`.
-  Compatibility checks still apply; each ROM hash has separate saves.
+**Upgrade:** regenerate your NDS with this version and replace the old NDS on
+the SD card. Keep `_emerald`, `_fusion` and `_alttp`; they contain your saves
+and extracted files. Existing NDS files do not update automatically.
 
-These archives contain the desktop app, CLI, usage guide, build provenance and
-third-party notices. `SHA256SUMS` covers both downloads. **Do not upload your
-ROM, BIOS, saves or generated game-containing NDS files to this release.**
+Download the Windows x64 ZIP or Apple Silicon macOS ZIP. Extract it and open
+**GBA DS.exe** or **GBA DS.app**, choose your own supported GBA ROM and BIOS,
+then choose where to save the NDS. Everything runs locally. The included
+`gba-ds-pack` CLI also supports experimental variants using `--game` with
+`--allow-unsupported-rom`; compatibility checks still apply.
 
-CI rebuilds the DS runtimes and requires the locally gameplay-tested template
-hashes. It tests the standalone GUI and CLI natively on Windows and macOS without game
-data. Gameplay, touch controls, maps and save tests use private local inputs;
-they are not run on GitHub. Synthetic variant tests do not establish general
-ROM-hack compatibility.
+The downloads contain the desktop app, CLI, instructions, provenance and
+third-party notices. No game ROM, BIOS, save or game-containing NDS is included.
+`SHA256SUMS` covers both platform ZIPs.
 
-Preview builds are unsigned on Windows and ad-hoc signed on macOS, without
-Apple notarization. Physical-console and full native-Windows game-package
-acceptance remain separate checks. Existing licensing findings and known
-notices are retained in the source repository; this prerelease does not resolve
-the documented upstream-permission questions.
+Validation includes local emulator battles, maps, intro/in-game sleep,
+save/relaunch preservation and clean runtime reproduction. Emerald gameplay,
+in-game sleep and the encounter fix have DS Lite/DSpico reports. Intro-sleep
+confirmation, broader console testing and complete playthroughs remain open.
+CI builds and tests the standalone GUI and CLI on native Windows and macOS;
+private game inputs and gameplay tests are not uploaded to GitHub.
 
-Changes since v0.2.0 also include the Zelda reset/restart fixes, DS map timing
-adjustments, and dungeon-map ownership handling already validated on `main`.
-The desktop app reuses those locked runtimes. Existing save folders should be
-kept when replacing an NDS file.
+This remains a preview: Windows binaries are unsigned; macOS binaries are
+ad-hoc signed and not notarized. The existing licensing findings and notices
+remain documented in the repository.

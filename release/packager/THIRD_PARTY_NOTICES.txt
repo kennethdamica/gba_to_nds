@@ -2,6 +2,8 @@ Runtime provenance
 ==================
 GBARunner3 by Gericom and contributors
 https://github.com/Gericom/GBARunner3
+Emerald additionally ports ARM9 changes from the cache-hicode branch at
+ef80000aba387ff05e3b2f6d5481b8816bf5d2a4; see patches/gbarunner3-emerald-hicode.patch.
 Pinned commit: ecaa817815d9761745606592f04affe5ee9c3731
 Modified by this project; exact modifications are listed in build.json and
 the bundled runtime manifest. No project-wide license was found in the pinned

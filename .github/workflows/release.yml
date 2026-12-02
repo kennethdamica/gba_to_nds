@@ -35,11 +35,12 @@ jobs:
         env:
           RELEASE_TAG: ${{ github.ref_name }}
         run: python tools/check_release.py tag "$RELEASE_TAG"
-      - name: Build pinned upstream and both enhanced runtimes
+      - name: Build pinned upstream and enhanced runtimes
         run: |
           python tools/build_baseline.py --clean
           python tools/build_dual_screen.py --hardware-diagnostics --clean
           python tools/build_dual_screen.py --game alttp --package-template --clean
+          python tools/build_dual_screen.py --game emerald --package-template --clean
           python tools/check_release.py runtimes
       - name: Transfer only runtime templates and manifests
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
@@ -52,6 +53,8 @@ jobs:
             artifacts/hardware-runtime/sdcard/FusionTemplate.nds
             artifacts/alttp-package-runtime/manifest.json
             artifacts/alttp-package-runtime/sdcard/ZeldaTemplate.nds
+            artifacts/emerald-package-runtime/manifest.json
+            artifacts/emerald-package-runtime/sdcard/EmeraldTemplate.nds
       - name: Preserve compiler logs on failure
         if: failure()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2

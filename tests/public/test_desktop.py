@@ -23,8 +23,8 @@ class DesktopTests(unittest.TestCase):
             path = Path(directory)/'renamed game.gba'
             data = b'Original synthetic fixture'
             path.write_bytes(data)
-            profile = replace(FUSION, rom_sha1=hashlib.sha1(data).hexdigest())
-            with patch('desktop_packager.ROM_BYTES', len(data)), patch('desktop_packager.PROFILES', {'fusion': profile}):
+            profile = replace(FUSION, rom_sha1=hashlib.sha1(data).hexdigest(), rom_bytes=len(data))
+            with patch('desktop_packager.PROFILES', {'fusion': profile}):
                 self.assertEqual(validate_game(path), profile)
                 path.write_bytes(b'x' * len(data))
                 with self.assertRaisesRegex(InputError, 'version is not supported'):

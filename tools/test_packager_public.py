@@ -43,7 +43,7 @@ def main():
         result = run('--help')
         check('help', result.returncode == 0 and '--allow-unsupported-rom' in result.stdout)
         result = run('--list-games', '--json')
-        check('both_profiles', result.returncode == 0 and
+        check('all_profiles', result.returncode == 0 and
               {g['game']: g['sha1'] for g in json.loads(result.stdout)} ==
               {p.key: p.rom_sha1 for p in PROFILES.values()})
         check('missing_arguments', run().returncode == 2)

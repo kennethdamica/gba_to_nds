@@ -23,13 +23,13 @@ class PublicCliTests(unittest.TestCase):
     def test_version(self):
         result = self.run_cli('--version')
         self.assertEqual(result.returncode, 0)
-        self.assertEqual(result.stdout.strip(), 'gba-ds-pack 0.3.0')
+        self.assertEqual(result.stdout.strip(), 'gba-ds-pack 0.4.0')
 
     def test_supported_game_list_is_json(self):
         result = self.run_cli('--list-games', '--json')
         self.assertEqual(result.returncode, 0)
         games = json.loads(result.stdout)
-        self.assertEqual(len(games), 2)
+        self.assertEqual({g['game'] for g in games}, {'fusion', 'alttp', 'emerald'})
         self.assertEqual(games[0]['sha1'], 'ca33f4348c2c05dd330d37b97e2c5a69531dfe87')
 
     def test_override_requires_explicit_game(self):

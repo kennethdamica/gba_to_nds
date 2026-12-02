@@ -1,0 +1,1060 @@
+--- a/code/core/arm9/Makefile
++++ b/code/core/arm9/Makefile
+@@ -59,7 +59,7 @@
+ # options for code generation
+ #---------------------------------------------------------------------------------
+ ARCH	:=	-marm -mthumb-interwork -march=armv5te -mtune=arm946e-s \
+-			-DLIBTWL_ARM9 -DARM9 #-DGBAR3_IRQ_YIELDING
++			-DLIBTWL_ARM9 -DARM9 -DGBAR3_HICODE_CACHE_MAPPING #-DGBAR3_IRQ_YIELDING
+ 
+ CFLAGS	:=	-g -Wall -O2\
+ 			 -fomit-frame-pointer\
+@@ -166,3 +166,6 @@
+ #---------------------------------------------------------------------------------------
+ endif
+ #---------------------------------------------------------------------------------------
++
++# Keep cache maintenance within the DS's 32 KiB ITCM budget.
++HiCodeCacheMappingC.o: CFLAGS += -Os
+--- a/code/core/arm9/gbarunner9.ld
++++ b/code/core/arm9/gbarunner9.ld
+@@ -205,28 +205,27 @@
+ 		KEEP (vectors.o(.itcm))
+ 		. = 0x20;
+ 		KEEP (VMUndefined.o(.itcm))
+-		. = 0xB8;
++		KEEP (RegDispCntAsm.o(.itcm))
++		. = 0xDC;
+ 		KEEP (VMIrq.o(.itcm))
+ 		. = 0x390;
+ 		KEEP (MemoryLoadRom.o(.itcm))
+ 		. = 0x400;
+ 		KEEP (ArmDispatch.o(.itcm))
+-		. = 0x450;
++		. = 0x474;
+ 		KEEP (VMMode.o(.itcm))
+-		. = 0x7B4;
++		. = 0x7D8;
+ 		KEEP (VMSwi.o(.itcm))
+ 		KEEP (Input.o(.itcm))
+-		KEEP (IoFallback.o(.itcm))
+-		KEEP (PrefetchAbort.o(.itcm))
++		KEEP (RegDispCnt.o(.itcm))
+ 		. = 0xC00;
+ 		KEEP (ThumbDispatch.o(.itcm))
+ 		KEEP (ThumbLoad.o(.itcm))
+ 		KEEP (ThumbStore.o(.itcm))
+ 		KEEP (ThumbLdmStm.o(.itcm))
+ 		KEEP (ThumbLoadPc.o(.itcm))
+-		KEEP (MemCopy.o(.itcm))
+-		KEEP (JitThumbEnsureJitted.o(.itcm))
+-		KEEP (JitThumbUndefinedBx.o(.itcm))
++		KEEP (VMUndefinedMrs.o(.itcm))
++		KEEP (arm9Clock.o(.itcm))
+ 		. = 0x2000;
+ 		KEEP (ThumbGetRnRm.o(.itcm))
+ 		KEEP (ArmLoadStoreShortRd.o(.itcm))
+@@ -288,8 +287,10 @@
+ 		__bss_start__ = ABSOLUTE(.);
+ 		*(.dynbss)
+ 		*(.gnu.linkonce.b*)
+-		*(.bss*)
++		*(EXCLUDE_FILE(HiCodeCacheMapping.o) .bss*)
+ 		*(COMMON)
++		. = ALIGN(2048);
++		KEEP (HiCodeCacheMapping.o(.bss))
+ 		. = ALIGN(4);    /* REQUIRED. LD is flaky without it. */
+ 	} >vrama :NONE
+ 
+--- a/code/core/arm9/source/DtcmStack.s
++++ b/code/core/arm9/source/DtcmStack.s
+@@ -1,6 +1,13 @@
+ .section ".dtcm", "aw"
+ 
+ #include "DtcmStackDefs.inc"
++
++.global dtcmHicodeStack
++dtcmHicodeStack:
++    .word 0xDEAD57AC // stack protection word
++    .space DTCM_HICODE_STACK_SIZE - 4
++.global dtcmHicodeStackEnd
++dtcmHicodeStackEnd:
+ 
+ .global dtcmIrqStack
+ dtcmIrqStack:
+--- a/code/core/arm9/source/cp15.h
++++ b/code/core/arm9/source/cp15.h
+@@ -4,10 +4,40 @@
+ extern "C" {
+ #endif
+ 
++/// @brief Sets the selected cache index for direct cache access.
++/// @param index The index to select.
++static inline void cache_setIndex(u32 index)
++{
++    asm volatile("mcr p15, 3, %0, c15, c0, 0\n" :: "r"(index));
++}
++
+ /// @brief Invalidates the entire instruction cache.
+ static inline void ic_invalidateAll()
+ {
+     asm volatile("mcr p15, 0, %0, c7, c5, 0\n" :: "r"(0));
++}
++
++/// @brief Prefetch an instruction cache line.
++/// @param code A pointer to the code to prefetch.
++static inline void ic_prefetch(const void* code)
++{
++    asm volatile("mcr p15, 0, %0, c7, c13, 1\n" :: "r"(code));
++}
++
++/// @brief Sets the lock settings of the instruction cache.
++/// @param segment The selected cache segment.
++/// @param load Enables load mode when true.
++static inline void ic_setLockdown(u32 segment, bool load)
++{
++    u32 lockConfig = segment | (load ? 0x80000000 : 0);
++    asm volatile("mcr p15, 0, %0, c9, c0, 1\n" :: "r"(lockConfig));
++}
++
++/// @brief Sets the tag of the instruction cache line selected with cache_setIndex.
++/// @param tag The tag value to set.
++static inline void ic_setTag(u32 tag)
++{
++    asm volatile("mcr p15, 3, %0, c15, c1, 0\n" :: "r"(tag));
+ }
+ 
+ /// @brief Drains the write buffer.
+--- a/code/core/arm9/source/main.cpp
++++ b/code/core/arm9/source/main.cpp
+@@ -44,6 +44,8 @@
+ #include "Emulator/BootAnimationSkip.h"
+ #include "MemoryEmulator/Arm/ArmDispatchTable.h"
+ #include "VirtualMachine/VMUndefinedArmTable.h"
++#include "MemoryEmulator/HiCodeCacheMapping.h"
++#include "VirtualMachine/VMNestedIrq.h"
+ #include "arm9Clock.h"
+ #include "Application/FusionScreen.h"
+ 
+@@ -430,6 +432,8 @@
+     *(vu32*)0x0100001C = 0xEAFFFFFE; // b .
+ }
+ 
++extern u32 hicodeUndefinedData[];
++
+ extern "C" void gbaRunnerMain(int argc, char* argv[])
+ {
+     heap_init();
+@@ -437,6 +441,8 @@
+     REG_DISPCNT = 0x10000;
+     REG_DISPCNT_SUB = 0x10000;
+     GFX_PLTT_BG_SUB[0] = 0;
++
++    vm_nestedIrqLevel = 1; // prevent enabling nested irqs during initialization
+ 
+     sSplashScreen = new SplashScreen();
+     sSplashScreen->Initialize();
+@@ -533,6 +539,8 @@
+     setupEWramDataCache();
+     setupArm9Clock();
+     if (dualScreen) fusionScreenInitialize();
++    hic_initialize();
++    vm_nestedIrqLevel = 0;
+ 
+     rtos_setIrqMask(RTOS_IRQ_VBLANK);
+     rtos_ackIrqMask(~0u);
+--- a/code/core/arm9/source/MemoryProtectionConfiguration.cpp
++++ b/code/core/arm9/source/MemoryProtectionConfiguration.cpp
+@@ -13,6 +13,8 @@
+     // mpu region 1: Cached Main Memory
+     MemoryProtectionRegionBuilder(0x02000000, MPU_REGION_SIZE_4MB)
+         .WithDataAccessPermission(MPU_ACCESS_PERMISSION_PRIV_READ_WRITE)
++        .WithInstructionAccessPermission(MPU_ACCESS_PERMISSION_PRIV_READ_WRITE)
++        .WithInstructionCache()
+         .WithDataCache()
+         .ApplyToRegion(MPU_REGION_1);
+ 
+@@ -33,7 +35,11 @@
+ 
+     // mpu region 4: OBJ VRAM (DS)
+     MemoryProtectionRegionBuilder(0x06400000, MPU_REGION_SIZE_32KB)
++#ifdef GBAR3_HICODE_CACHE_MAPPING
++        .WithDataAccessPermission(MPU_ACCESS_PERMISSION_PRIV_READ_WRITE)
++#else
+         .WithDataAccessPermission(MPU_ACCESS_PERMISSION_USER_READ_PRIV_WRITE)
++#endif
+         .WithInstructionAccessPermission(MPU_ACCESS_PERMISSION_USER_READ_PRIV_WRITE)
+         .WithInstructionCache()
+         .Bufferable()
+--- a/code/core/arm9/source/DtcmStackDefs.inc
++++ b/code/core/arm9/source/DtcmStackDefs.inc
+@@ -1,4 +1,5 @@
+ #pragma once
+ 
+ #define DTCM_STACK_SIZE         (1024 - 32)
+-#define DTCM_IRQ_STACK_SIZE     (256 + 32)
+\ No newline at end of file
++#define DTCM_IRQ_STACK_SIZE     (256 + 32)
++#define DTCM_HICODE_STACK_SIZE  (256 + 32)
+\ No newline at end of file
+--- a/code/core/arm9/source/Patches/SelfModifyingPatches.cpp
++++ b/code/core/arm9/source/Patches/SelfModifyingPatches.cpp
+@@ -29,10 +29,18 @@
+     instruction |= (0xE << 28);
+ 
+     auto patchCode = &sPatchCodeBuffer[_patchCodeOffset];
++#ifdef GBAR3_HICODE_CACHE_MAPPING
++    _patchCodeOffset += 4;
++    patchCode[0] = instruction;
++    patchCode[1] = 0xEE060F14; // mcr p15, 0, r0, c6, c4, 0 (disable mpu region)
++    patchCode[2] = 0xEE070F15; // mcr p15, 0, r0, c7, c5, 0
++    patchCode[3] = 0xE1B0F00E; // movs pc, lr
++#else
+     _patchCodeOffset += 3;
+     patchCode[0] = instruction;
+     patchCode[1] = 0xEE070F15; // mcr p15, 0, r0, c7, c5, 0
+     patchCode[2] = 0xE1B0F00E; // movs pc, lr
++#endif
+ 
+     u32 patchInstruction = ARM_PATCH_SWI(patch_addSwiPatch(patchCode));
+     patchInstruction &= ~(0xF << 28);
+--- a/code/core/arm9/source/SdCache/SdCache.h
++++ b/code/core/arm9/source/SdCache/SdCache.h
+@@ -2,6 +2,7 @@
+ #include "SdCacheDefs.h"
+ #include "MemoryEmulator/HiCodeCacheMapping.h"
+ #include "cp15.h"
++#include "VirtualMachine/VMNestedIrq.h"
+ 
+ /// @brief The sd cache blocks.
+ extern u8 sdc_cache[SDC_BLOCK_COUNT][SDC_BLOCK_SIZE];
+@@ -42,6 +43,20 @@
+     return sdc_loadRomBlockDirect(romAddress);
+ }
+ 
++static inline const void* sdc_getRomBlockWithoutIrqYielding(u32 romAddress)
++{
++    u32 romBlock = ((romAddress << 7) >> 7) >> SDC_BLOCK_SHIFT;
++    const void* data = sdc_romBlockToCacheBlock[romBlock];
++    if (__builtin_expect(!data, false))
++    {
++        bool irqYieldingState = vm_disableIrqYielding();
++        data = sdc_loadRomBlockDirect(romAddress);
++        vm_restoreIrqYielding(irqYieldingState);
++    }
++
++    return data;
++}
++
+ static inline void sdc_resetIrqForbiddenReplacementRange(void)
+ {
+     gSdCacheIrqForbiddenRomBlockReplacementRange = 0;
+--- a/code/core/arm9/source/JitPatcher/JitArmUndefinedB.s
++++ b/code/core/arm9/source/JitPatcher/JitArmUndefinedB.s
+@@ -9,6 +9,9 @@
+     str lr, [r11, #-4]
+     mov r10, #0
+     mcr p15, 0, r10, c7, c10, 4
++#ifdef GBAR3_HICODE_CACHE_MAPPING
++    mcr p15, 0, r10, c6, c4, 0 // disable mpu region
++#endif
+     mcr p15, 0, r10, c7, c5, 0
+     mov r12, lr, lsl #8
+     ldr r10, [r10, #vm_undefinedSpsr]
+--- a/code/core/arm9/source/JitPatcher/JitArmUndefinedBL.s
++++ b/code/core/arm9/source/JitPatcher/JitArmUndefinedBL.s
+@@ -9,6 +9,9 @@
+     str lr, [r11, #-4]
+     mov r10, #0
+     mcr p15, 0, r10, c7, c10, 4
++#ifdef GBAR3_HICODE_CACHE_MAPPING
++    mcr p15, 0, r10, c6, c4, 0 // disable mpu region
++#endif
+     mcr p15, 0, r10, c7, c5, 0
+ 
+     mov r12, lr, lsl #8
+--- a/code/core/arm9/source/JitPatcher/JitThumbEnsureJitted.s
++++ b/code/core/arm9/source/JitPatcher/JitThumbEnsureJitted.s
+@@ -37,6 +37,9 @@
+     cmp lr, #2
+         moveq lr, #0
+         mcreq p15, 0, lr, c7, c10, 4
++#ifdef GBAR3_HICODE_CACHE_MAPPING
++        mcreq p15, 0, lr, c6, c4, 0 // disable mpu region
++#endif
+         mcreq p15, 0, lr, c7, c5, 0
+ 
+     push {r0-r3}
+--- a/code/core/arm9/source/JitPatcher/JitArmUndefinedBx.s
++++ b/code/core/arm9/source/JitPatcher/JitArmUndefinedBx.s
+@@ -63,6 +63,9 @@
+     cmp lr, #2
+         moveq lr, #0
+         mcreq p15, 0, lr, c7, c10, 4
++#ifdef GBAR3_HICODE_CACHE_MAPPING
++        mcreq p15, 0, lr, c6, c4, 0 // disable mpu region
++#endif
+         mcreq p15, 0, lr, c7, c5, 0
+ 
+     ldr r11,= (gJitState + 0x20000) // iWramJitBits
+--- a/code/core/arm9/source/MemoryEmulator/PrefetchAbort.s
++++ b/code/core/arm9/source/MemoryEmulator/PrefetchAbort.s
+@@ -20,7 +20,7 @@
+ 
+ 1:
+ #ifdef GBAR3_HICODE_CACHE_MAPPING
+-    ldr sp,= dtcmStackEnd
++    ldr sp,= dtcmHicodeStackEnd
+     push {r0-r3, r12, lr}
+     mov r0, lr
+     bl hic_mapRomBlock
+--- /dev/null
++++ b/code/core/arm9/source/MemoryEmulator/HiCodeCacheMappingDefs.h
+@@ -0,0 +1,5 @@
++#pragma once
++
++#define HICODE_UNDEFINED_INSTRUCTION    0xEE01E801
++#define HICODE_BLOCK_SHIFT              6
++#define HICODE_BLOCK_SIZE               (1 << HICODE_BLOCK_SHIFT)
+--- a/code/core/arm9/source/MemoryEmulator/HiCodeCacheMapping.h
++++ b/code/core/arm9/source/MemoryEmulator/HiCodeCacheMapping.h
+@@ -1,12 +1,16 @@
+ #pragma once
++#include "HiCodeCacheMappingDefs.h"
+ 
+ #ifdef GBAR3_HICODE_CACHE_MAPPING
++
++extern u32 gHicodeUndefinedData[];
+ 
+ #ifdef __cplusplus
+ extern "C" {
+ #endif
+ 
+ void hic_unmapRomBlock(void);
++void hic_initialize(void);
+ 
+ #ifdef __cplusplus
+ }
+--- a/code/core/arm9/source/MemoryEmulator/HiCodeCacheMapping.s
++++ b/code/core/arm9/source/MemoryEmulator/HiCodeCacheMapping.s
+@@ -1,7 +1,9 @@
+ .section ".itcm", "ax"
+ 
+ #include "AsmMacros.inc"
++#include "VirtualMachine/VMDtcmDefs.inc"
+ #include "SdCache/SdCacheDefs.h"
++#include "HiCodeCacheMappingDefs.h"
+ 
+ #ifdef GBAR3_HICODE_CACHE_MAPPING
+ 
+@@ -10,69 +12,51 @@
+ /// @param lr Return address
+ arm_func hic_unmapRomBlock
+     mov r0, #0
+-    mcr p15, 0, r0, c9, c0, 1 // unlock icache
+     mcr	p15, 0, r0, c6, c4, 0 // disable mpu region
+     bx lr
+ 
+-/// @brief Maps the 4 kB rom block at the given address into the instruction cache.
+-/// @param r0 The GBA rom address 0x08000000-0x0DFFFFFF
+-/// @param sp Stack pointer
+-/// @param lr Return address
+-arm_func hic_mapRomBlock
+-    push {r4, lr}
+-    bic r4, r0, #0x06000000
+-    mov r4, r4, lsr #12
+-    mov r4, r4, lsl #12
+-    ldr r1,= (sdc_romBlockToCacheBlock - (0x08000000 >> (SDC_BLOCK_SHIFT - 2)))
+-    //setup the pu region
+-    orr r12, r4, #0x17
+-    ldr r0, [r1, r4, lsr #(SDC_BLOCK_SHIFT - 2)]
+-    mcr	p15, 0, r12, c6, c4, 0
+-    
+-    cmp r0, #0
+-    moveq r0, r4
+-    bleq sdc_loadRomBlockDirect
++arm_func hic_undefinedHicodeMiss
++    tst r13, #0x20 // spsr thumb bit
++    ldr sp,= dtcmHicodeStackEnd
++    push {r3,r12}
++    ldr r12,= gHicodeState
++        subeq r3, lr, #4 // arm
++    ldr r12, [r12]
++        subne r3, lr, #2 // thumb
++    mcr p15, 3, r3, c15, c0, 0 // set index
++    eor r12, r12, r3
++    cmp r12, #0x800
++    bcs 1f // cache segment 1 -> always hicode miss
+ 
+-    orr r1, r4, #(1 << 4) //valid flag
++    ldr r3,= HICODE_UNDEFINED_INSTRUCTION
++    mrc p15, 3, r12, c15, c3, 0 // read data
++    cmp r12, r3
++    bne notHicodeMiss
++1:
++    pop {r3,r12}
++    mrc p15, 3, lr, c15, c0, 0 // get index (=instruction address)
++    push {r0-r3,r12,lr}
++    mov r0, lr
++    bl hic_mapRomBlock
++    ldmfd sp, {r0-r3,r12,pc}^
+ 
+-    mov r12, #0x80000000 //load bit + segment 0
+-    mcr p15, 0, r12, c9, c0, 1
+-    bl prefetchCacheSet
+-.rept 64
+-    mcr p15, 3, r1, c15, c0, 0 //set index
+-    mcr p15, 3, r1, c15, c1, 0 //write tag
+-    add r1, r1, #32
+-.endr
+-    add r4, r4, #2048
+-    ldr r1,= (sdc_romBlockToCacheBlock - (0x08000000 >> (SDC_BLOCK_SHIFT - 2)))
+-    mov r12, #0x00000001 //segment 1
+-    ldr r0, [r1, r4, lsr #(SDC_BLOCK_SHIFT - 2)]
+-    mcr p15, 0, r12, c9, c0, 1
++notHicodeMiss:
++    // this is not a hicode miss, but a regular undefined instruction
++    pop {r3,r12}
++    ldr r13,= vm_undefinedInstructionAddr
++    str lr, [r13]
++    msr cpsr_c, #0xD1 // switch to fiq mode
++    ldr r8,= vm_undefinedInstructionAddr
++    mrc p15, 3, lr, c15, c3, 0 // read data
++    ldr r11, [r8]
++    b vm_undefinedArmInstructionInLR
+ 
+-    cmp r0, #0
+-    moveq r0, r4
+-    bleq sdc_loadRomBlockDirect
++.section ".ewram.bss", "aw", %nobits
++.balign 2048
+ 
+-    orr r1, r4, #(1 << 4) //valid flag
+-
+-    mov r12, #0x80000001 //load bit + segment 1
+-    mcr p15, 0, r12, c9, c0, 1
+-    bl prefetchCacheSet
+-.rept 64
+-    orr r3, r1, #(1 << 30)
+-    mcr p15, 3, r3, c15, c0, 0 //set index
+-    mcr p15, 3, r1, c15, c1, 0 //write tag
+-    add r1, r1, #32
+-.endr
+-    mov r0, #0x00000002 //segment 2
+-    mcr p15, 0, r0, c9, c0, 1
+-    pop {r4, pc}
+-
+-prefetchCacheSet:
+-.rept 64
+-    mcr p15, 0, r0, c7, c13, 1 //prefetch
+-    add r0, r0, #32
+-.endr
+-    bx lr
++// will be filled with HICODE_UNDEFINED_INSTRUCTION for fast prefetching
++.global gHicodeUndefinedData
++gHicodeUndefinedData:
++.space 2048
+ 
+ #endif
+--- /dev/null
++++ b/code/core/arm9/source/MemoryEmulator/HiCodeCacheMappingC.c
+@@ -0,0 +1,162 @@
++#ifdef GBAR3_HICODE_CACHE_MAPPING
++
++#include "common.h"
++#include "cp15.h"
++#include "Cpsr.h"
++#include "SdCache/SdCache.h"
++#include "HiCodeCacheMapping.h"
++
++[[gnu::section(".dtcm")]]
++struct
++{
++    u32 lastHicodeBlock;
++    u32 hicodeBlockMask;
++} gHicodeState;
++
++static inline u32 mpu_getRegion4(void)
++{
++    u32 config;
++    asm volatile("mrc p15, 0, %0, c6, c4, 0\n" : "=r" (config));
++    return config;
++}
++
++static inline void mpu_setRegion4(u32 config)
++{
++    asm volatile("mcr p15, 0, %0, c6, c4, 0\n" :: "r"(config));
++}
++
++static inline void clearHicodeBlocks(u32 mask)
++{
++    while (mask)
++    {
++        u32 clz = 31 - __builtin_clz(mask);
++        mask &= ~(1 << clz);
++        u32 offset = clz << HICODE_BLOCK_SHIFT;
++        for (u32 i = 0; i < HICODE_BLOCK_SIZE; i += 32)
++        {
++            ic_prefetch((const u8*)gHicodeUndefinedData + i + offset);
++        }
++    }
++}
++
++static inline void mapNewBlock(u32 gbaAddress, const u8* romBlockData)
++{
++    mpu_setRegion4((gbaAddress & ~0xFFF) | 0x17);
++
++    u32 hicodeBlockAddress = gbaAddress & ~(HICODE_BLOCK_SIZE - 1);
++    romBlockData += hicodeBlockAddress & 0xFFF;
++
++    gHicodeState.lastHicodeBlock = hicodeBlockAddress;
++
++    u32 mask = gHicodeState.hicodeBlockMask;
++    u32 index = (gbaAddress & 0x7FF) >> HICODE_BLOCK_SHIFT;
++    u32 newMask = 1 << index;
++    mask &= ~newMask;
++    gHicodeState.hicodeBlockMask = newMask;
++
++    ic_setLockdown(0, true);
++
++    clearHicodeBlocks(mask);
++
++    for (u32 i = 0; i < HICODE_BLOCK_SIZE; i += 32)
++    {
++        ic_prefetch(&romBlockData[i]);
++    }
++
++    ic_setLockdown(2, false);
++
++    u32 tag0 = hicodeBlockAddress | (1 << 4);
++    u32 tag1 = tag0 ^ 2048;
++
++#pragma GCC unroll 4
++    for (u32 i = 0; i < 2048; i += 32)
++    {
++        cache_setIndex(i);
++        ic_setTag(tag0);
++
++        cache_setIndex(i | (1 << 30));
++        ic_setTag(tag1);
++    }
++}
++
++static inline void addBlock(u32 gbaAddress, const u8* romBlockData)
++{
++    u32 index = (gbaAddress & 0x7FF) >> HICODE_BLOCK_SHIFT;
++    gHicodeState.hicodeBlockMask |= 1 << index;
++    u32 hicodeBlockAddress = gbaAddress & ~(HICODE_BLOCK_SIZE - 1);
++    romBlockData += hicodeBlockAddress & 0xFFF;
++
++    ic_setLockdown(0, true);
++
++    u32 tag0 = hicodeBlockAddress | (1 << 4);
++    for (u32 i = 0; i < HICODE_BLOCK_SIZE; i += 32)
++    {
++        ic_prefetch(&romBlockData[i]);
++        cache_setIndex((u32)&romBlockData[i]);
++        ic_setTag(tag0);
++    }
++
++    ic_setLockdown(2, false);
++}
++
++ITCM_CODE void hic_mapRomBlock(u32 gbaAddress)
++{
++    gbaAddress &= ~0x06000000;
++    const u8* romBlockData = sdc_getRomBlockWithoutIrqYielding(gbaAddress);
++
++    u32 region4Config = mpu_getRegion4();
++    if ((region4Config & 1) && (gHicodeState.lastHicodeBlock & ~0x7FF) == (gbaAddress & ~0x7FF))
++    {
++        // load extra code in the current cache segment 0
++        addBlock(gbaAddress, romBlockData);
++    }
++    else
++    {
++        // clear cache segment 0 and load new hicode block
++        mapNewBlock(gbaAddress, romBlockData);
++    }
++}
++
++[[gnu::noinline]]
++static ITCM_CODE void initializeItcm(void)
++{
++    ic_setLockdown(0, true);
++
++    for (u32 i = 0; i < 2048; i += 32)
++    {
++        ic_prefetch((const u8*)gHicodeUndefinedData + i);
++        cache_setIndex(i);
++        ic_setTag(0);
++    }
++
++    ic_setLockdown(1, true);
++
++    for (u32 i = 0; i < 2048; i += 32)
++    {
++        ic_prefetch((const u8*)gHicodeUndefinedData + i);
++        cache_setIndex(i | (1 << 30));
++        ic_setTag(0);
++    }
++
++    ic_setLockdown(2, false);
++}
++
++void hic_initialize(void)
++{
++    for (u32 i = 0; i < 2048 / 4; i++)
++    {
++        gHicodeUndefinedData[i] = HICODE_UNDEFINED_INSTRUCTION;
++    }
++
++    // This adapter places the sentinel in cached main RAM, not VRAM.
++    // Instruction line fills must see the initialized bytes on real hardware.
++    dc_flushRange(gHicodeUndefinedData, 2048);
++    dc_drainWriteBuffer();
++    u32 irqs = arm_disableIrqs();
++    {
++        initializeItcm();
++    }
++    arm_restoreIrqs(irqs);
++}
++
++#endif
+\ No newline at end of file
+--- a/code/core/arm9/source/GbaColorCorrection/ColorProfiles.cpp
++++ b/code/core/arm9/source/GbaColorCorrection/ColorProfiles.cpp
+@@ -15,6 +15,7 @@
+ //};
+ 
+ // libretro GBA AGB-001 color (sRGB).
++[[gnu::section(".ewram")]]
+ static const ColorProfile sAgb001 =
+ {
+     {
+@@ -26,6 +27,7 @@
+ };
+ 
+ // libretro GBA SP (AGS-101) color (sRGB).
++[[gnu::section(".ewram")]]
+ static const ColorProfile sAgs101 =
+ {
+     {
+@@ -37,6 +39,7 @@
+ };
+ 
+ // libretro GB micro OXY-001 color (sRGB).
++[[gnu::section(".ewram")]]
+ static const ColorProfile sOxy001 =
+ {
+     {
+@@ -48,6 +51,7 @@
+ };
+ 
+ //// libretro NDS Phat NTR-001 color (sRGB).
++[[gnu::section(".ewram")]]
+ static const ColorProfile sNtr001 =
+ {
+     {
+@@ -59,6 +63,7 @@
+ };
+ 
+ // libretro NDS lite USG-001 color (sRGB).
++[[gnu::section(".ewram")]]
+ static const ColorProfile sUsg001 =
+ {
+     {
+@@ -70,6 +75,7 @@
+ };
+ 
+ // libretro PSP 1000 color (sRGB).
++[[gnu::section(".ewram")]]
+ static const ColorProfile sPsp01g =
+ {
+     {
+@@ -81,6 +87,7 @@
+ };
+ 
+ // libretro Nintendo Switch GBA Classics color (sRGB).
++[[gnu::section(".ewram")]]
+ static const ColorProfile sNswIps =
+ {
+     {
+@@ -92,6 +99,7 @@
+ };
+ 
+ // libretro Nintendo Switch GBA Classics Oled color (sRGB).
++[[gnu::section(".ewram")]]
+ static const ColorProfile sNswOle =
+ {
+     {
+@@ -103,6 +111,7 @@
+ };
+ 
+ // libretro Visual Boy Advance color.
++[[gnu::section(".ewram")]]
+ static const ColorProfile sVbaEmu =
+ {
+     {
+@@ -114,6 +123,7 @@
+ };
+ 
+ // libretro No$GBA full color.
++[[gnu::section(".ewram")]]
+ static const ColorProfile sNoCash =
+ {
+     {
+@@ -125,6 +135,7 @@
+ };
+ 
+ // libretro mGBA GBA shader color.
++[[gnu::section(".ewram")]]
+ static const ColorProfile sMgba01 =
+ {
+     {
+@@ -136,6 +147,7 @@
+ };
+ 
+ // This should exactly match "Application/Settings/Enums/GbaColorCorrection.h" if updated
++[[gnu::section(".ewram")]]
+ static const ColorProfile* const sColorProfileLut[] =
+ {
+     /* GbaColorCorrection::None     */ nullptr,
+--- a/code/core/arm9/source/VirtualMachine/VMIrq.s
++++ b/code/core/arm9/source/VirtualMachine/VMIrq.s
+@@ -7,7 +7,7 @@
+ 
+ vm_irq_base:
+ 
+-#define DTCM(x) (vm_irq_base - 0xB8 + (x))
++#define DTCM(x) (vm_irq_base - 0xDC + (x))
+ 
+ /// @brief Main irq handler that handles both emulation irqs and passed
+ ///        through irqs to the VM. Should be branched to directly from
+--- a/code/core/arm9/source/VirtualMachine/VMUndefined.s
++++ b/code/core/arm9/source/VirtualMachine/VMUndefined.s
+@@ -9,14 +9,22 @@
+ #define DTCM(x) (vm_undefined_base - 0x20 + (x))
+ 
+ arm_func vm_undefined
+-    str lr, DTCM(vm_undefinedInstructionAddr)
+     mrs r13, spsr
+     str r13, DTCM(vm_undefinedSpsr)
++#ifdef GBAR3_HICODE_CACHE_MAPPING
++    cmp lr, #0x08000000
++    bhs hic_undefinedHicodeMiss
++#endif
++
++    str lr, DTCM(vm_undefinedInstructionAddr)
+     tst r13, #0x20
+     msr cpsr_c, #0xD1 // switch to fiq mode
+     ldr r11, DTCM(vm_undefinedInstructionAddr)
+     bne vm_undefinedThumb
++
++arm_func vm_undefinedArm
+     ldr lr, [r11, #-4] // lr = instruction
++arm_func vm_undefinedArmInstructionInLR
+     ldr r12, DTCM(vm_undefinedArmTableAddr)
+     and r8, lr, #0x0FF00000
+     and r9, lr, #0x810
+--- a/code/core/arm9/source/VirtualMachine/VMNestedIrq.s
++++ b/code/core/arm9/source/VirtualMachine/VMNestedIrq.s
+@@ -7,11 +7,12 @@
+ #define IRQ_RETURN_FOR_NESTED_IRQ_ENABLE    0xE2 // always condition for subs pc, r13, #4
+ #define IRQ_RETURN_FOR_NESTED_IRQ_DISABLE   0x92 // LS condition for sublss pc, r13, #4
+ 
++.global vm_nestedIrqLevel
++vm_nestedIrqLevel:
++    .word 0
++
+ .global gIrqYieldingEnabled
+ gIrqYieldingEnabled:
+-    .word 0
+-
+-nestedIrqLevel:
+     .word 0
+ 
+ arm_func vm_enableNestedIrqs
+@@ -20,10 +21,10 @@
+     cmp r3, #0x12
+         bxeq lr // do not allow nested irqs when in irq mode
+ 
+-    ldr r0, nestedIrqLevel
++    ldr r0, vm_nestedIrqLevel
+     cmp r0, #0
+     add r0, r0, #1
+-    str r0, nestedIrqLevel
++    str r0, vm_nestedIrqLevel
+         bxne lr
+ 
+     ldr r0,= vm_irqReturnForNestedIrq
+@@ -39,9 +40,9 @@
+     cmp r3, #0x12
+         bxeq lr // do not allow nested irqs when in irq mode
+ 
+-    ldr r0, nestedIrqLevel
++    ldr r0, vm_nestedIrqLevel
+     subs r0, r0, #1
+-    str r0, nestedIrqLevel
++    str r0, vm_nestedIrqLevel
+         bxne lr
+ 
+     orr r2, r2, #0x80
+--- a/code/core/arm9/source/VirtualMachine/VMNestedIrq.h
++++ b/code/core/arm9/source/VirtualMachine/VMNestedIrq.h
+@@ -1,4 +1,6 @@
+ #pragma once
++
++extern u32 vm_nestedIrqLevel;
+ 
+ #ifdef __cplusplus
+ extern "C" {
+--- a/code/core/arm9/source/VirtualMachine/VMMode.s
++++ b/code/core/arm9/source/VirtualMachine/VMMode.s
+@@ -6,7 +6,7 @@
+ 
+ vm_mode_base:
+ 
+-#define DTCM(x) (vm_mode_base - 0x450 + (x))
++#define DTCM(x) (vm_mode_base - 0x474 + (x))
+ 
+ vm_regs_1 = vm_regs_fiq
+ vm_regs_2 = vm_regs_irq
+--- a/code/core/arm9/source/VirtualMachine/VMSwi.s
++++ b/code/core/arm9/source/VirtualMachine/VMSwi.s
+@@ -6,27 +6,28 @@
+ 
+ vm_swi_base:
+ 
+-#define DTCM(x) (vm_swi_base - 0x7B4 + (x))
++#define DTCM(x) (vm_swi_base - 0x7D8 + (x))
+ 
+ .extern patch_swiHandler
+ 
+ arm_func vm_swi
+     // check if this is a patch swi
++#ifndef GBAR3_TEST
+ #ifdef GBAR3_HICODE_CACHE_MAPPING
+     cmp lr, #0x08000000
+-        bhs 1f
++        bhs hicodeLoadFromCache
+ #endif
+-#ifndef GBAR3_TEST
+     ldrb r13, [lr, #-2]
++hicodeContinue:
+     cmp r13, #0x7F
+         beq vm_returnFromYield // 0x7F
+         bhi patch_swiHandler // 0x80 and up
+ #endif
+-#ifdef GBAR3_HICODE_CACHE_MAPPING
+-    1:
+-#endif
+ 
+     mov r13, #0
++#ifdef GBAR3_HICODE_CACHE_MAPPING
++    mcr	p15, 0, r13, c6, c4, 0 // disable mpu region
++#endif
+     mcr p15, 0, r13, c7, c5, 0
+ 
+     str lr, DTCM(vm_regs_svc + 4)
+@@ -83,32 +84,19 @@
+     nop
+     nop
+ old_mode_4:
+-    nop
+-    nop
+-    nop
+-    nop
+-    nop
+-    nop
+-    nop
+-    nop
+-old_mode_5:
+-    nop
+-    nop
+-    nop
+-    nop
+-    nop
+-    nop
+-    nop
+-    nop
+-old_mode_6:
+-    nop
+-    nop
+-    nop
+-    nop
+-    nop
+-    nop
+-    nop
+-    nop
++
++#ifdef GBAR3_HICODE_CACHE_MAPPING
++hicodeLoadFromCache:
++    sub r13, lr, #2
++    bic r13, r13, #0xFE000000
++    mcr p15, 3, r13, c15, c0, 0 // set index
++    mrc p15, 3, r13, c15, c3, 0 // read data
++    and r13, r13, #0xFF
++    b hicodeContinue
++#endif
++
++.space 96 - (. - old_mode_4)
++
+ old_mode_abt:
+     add r13, lr, #(vm_regs_abt - vm_regs_svc)
+     stmia r13, {r13,lr}^
+--- a/code/core/arm9/source/Fat/ff.c
++++ b/code/core/arm9/source/Fat/ff.c
+@@ -486,6 +486,7 @@
+ #if FF_FS_EXFAT
+ static BYTE	DirBuf[MAXDIRB(FF_MAX_LFN)];	/* Directory entry block scratchpad buffer */
+ #endif
++[[gnu::section(".ewram.bss")]]
+ static WCHAR LfnBuf[FF_MAX_LFN + 1];		/* LFN working buffer */
+ #define DEF_NAMBUF
+ #define INIT_NAMBUF(fs)
+--- a/code/core/arm9/source/Save/Save.cpp
++++ b/code/core/arm9/source/Save/Save.cpp
+@@ -9,6 +9,7 @@
+ #include "SaveTypeInfo.h"
+ #include "VirtualMachine/VMNestedIrq.h"
+ #include "MemoryEmulator/RomDefs.h"
++#include "SdCache/SdCache.h"
+ #include "IpcChannels.h"
+ #include "GbaSaveIpcCommand.h"
+ #include "Save.h"
+@@ -28,11 +29,47 @@
+ static DWORD sClusterTable[64];
+ static u32 sSkipSaveCheckInstruction;
+ 
++// temporarily
++extern FIL gFile;
++
++#ifdef GBAR3_HICODE_CACHE_MAPPING
++
++static u32* searchHiCode(const u32* signature, u32 romStart, u32 romEnd)
++{
++    // todo: this doesn't work if the function lies on a cache block boundary
++    for (u32 i = romStart; i < romEnd; i += SDC_BLOCK_SIZE)
++    {
++        const void* block = sdc_getRomBlock(i);
++        u32* function = (u32*)mem_fastSearch16((const u32*)block, SDC_BLOCK_SIZE, signature);
++        if (function)
++        {
++            return (u32*)sdc_loadRomBlockForPatching(i + (u32)function - (u32)block);
++        }
++    }
++
++    return nullptr;
++}
++
++#endif
++
+ bool sav_tryPatchFunction(const u32* signature, u32 saveSwiNumber, void* patchFunction)
+ {
+     u32* function = (u32*)mem_fastSearch16((const u32*)ROM_LINEAR_DS_ADDRESS, ROM_LINEAR_SIZE, signature);
++#ifdef GBAR3_HICODE_CACHE_MAPPING
++    if (!function && ROM_LINEAR_GBA_ADDRESS > 0x08000000)
++    {
++        function = searchHiCode(signature, 0x08000000, ROM_LINEAR_GBA_ADDRESS);
++    }
+     if (!function)
++    {
++        u32 romSize = f_size(&gFile);
++        function = searchHiCode(signature, ROM_LINEAR_END_GBA_ADDRESS, 0x08000000 + romSize);
++    }
++#endif
++    if (!function)
++    {
+         return false;
++    }
+ 
+     sav_swiTable[saveSwiNumber] = patchFunction;
+     *(u16*)function = SAVE_THUMB_SWI(saveSwiNumber);
+--- a/code/core/arm9/source/Save/SaveTagScanner.cpp
++++ b/code/core/arm9/source/Save/SaveTagScanner.cpp
+@@ -13,6 +13,7 @@
+ #define TAG_START_SRAM  0x4D415253
+ #define TAG_START_EEPR  0x52504545
+ 
++[[gnu::section(".ewram")]]
+ static constexpr auto sSaveTypeInfos = std::to_array<const SaveTypeInfo>
+ ({
+     {"EEPROM_V111", 12, SAVE_TYPE_EEPROM_V111, 512, eeprom_patchV111},
+--- a/code/core/arm9/source/MemoryEmulator/Thumb/ThumbLoadPc.s
++++ b/code/core/arm9/source/MemoryEmulator/Thumb/ThumbLoadPc.s
+@@ -4,6 +4,7 @@
+ #include "AsmMacros.inc"
+ #include "ThumbMacros.inc"
+ #include "VirtualMachine/VMDtcmDefs.inc"
++#include "SdCache/SdCacheDefs.h"
+ 
+ #ifdef GBAR3_HICODE_CACHE_MAPPING
+ 
+@@ -17,11 +18,13 @@
+         bic r10, r10, #3
+         add r8, r10, r8, lsl #2
+ 
+-        mov r9, r8, lsr #23
+-        ldrh r10, [r9, #memu_load32Table]
+-        cmp r8, #0x10000000
+-            ldrhs r10,= memu_load32Undefined
+-        blx r10
++        bl memu_load32Rom
++
++        @ mov r9, r8, lsr #23
++        @ ldrh r10, [r9, #memu_load32Table]
++        @ cmp r8, #0x10000000
++        @     ldrhs r10,= memu_load32Undefined
++        @ blx r10
+ 
+         mov r\rd, r9
+         memu_thumbReturn
+--- a/code/core/arm9/source/MemoryEmulator/Thumb/ThumbDispatch.s
++++ b/code/core/arm9/source/MemoryEmulator/Thumb/ThumbDispatch.s
+@@ -14,7 +14,7 @@
+     str r0, DTCM(memu_thumb_r0)
+ 
+ #ifdef GBAR3_HICODE_CACHE_MAPPING
+-    cmp lr, #0x08000000
++    subs r0, lr, #0x08000000
+         bhs readInstructionFromCache
+ #endif
+ 
+@@ -35,10 +35,7 @@
+ 
+ readInstructionFromCache:
+     str lr, DTCM(memu_inst_addr)
+-    sub r0, lr, #8
+-    bic r0, r0, #0xFE000000
+-    tst r0, #0x800
+-    orrne r0, r0, #0x40000000 // set
++    sub r0, r0, #8
+     mcr p15, 3, r0, c15, c0, 0 // set index
+     mrc p15, 3, r0, c15, c3, 0 // read data
+     tst lr, #2
+--- a/code/core/arm9/source/MemoryEmulator/Arm/ArmDispatch.s
++++ b/code/core/arm9/source/MemoryEmulator/Arm/ArmDispatch.s
+@@ -15,7 +15,7 @@
+     ldr r8, DTCM(memu_arm_table_addr)
+ 
+ #ifdef GBAR3_HICODE_CACHE_MAPPING
+-    cmp r11, #0x08000000
++    subs r12, r11, #0x08000000
+         bhs readInstructionFromCache
+ #endif
+ 
+@@ -41,11 +41,8 @@
+ #ifdef GBAR3_HICODE_CACHE_MAPPING
+ 
+ readInstructionFromCache:
+-    sub r11, r11, #8
+-    bic r11, r11, #0xFE000000
+-    tst r11, #0x800
+-    orrne r11, r11, #0x40000000 // set
+-    mcr p15, 3, r11, c15, c0, 0 // set index
++    sub r12, r12, #8
++    mcr p15, 3, r12, c15, c0, 0 // set index
+     mrc p15, 3, lr, c15, c3, 0 // read data
+     b armDispatchContinue
+ 

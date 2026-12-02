@@ -49,14 +49,14 @@ def validate_rom(rom, profile, allow_unsupported=False):
         raise ValueError(
             f'Only the verified US {profile.title} ROM is supported by default. '
             f'For an experimental variant use --game {profile.key} --allow-unsupported-rom.')
-    if len(rom) != ROM_BYTES:
-        raise ValueError('ROM must be exactly 8 MiB; expanded or truncated ROMs are not supported')
-    code = {'fusion': b'AMTE', 'alttp': b'AZLE'}[profile.key]
+    if len(rom) != profile.rom_bytes:
+        raise ValueError(f'ROM must be exactly {profile.rom_bytes // (1024*1024)} MiB; expanded or truncated ROMs are not supported')
+    code = {'fusion': b'AMTE', 'alttp': b'AZLE', 'emerald': b'BPEE'}[profile.key]
     if rom[0xAC:0xB0] != code or rom[0xBC] != 0:
         raise ValueError(f'Incompatible game/region/revision: expected {code.decode()} revision 0')
     if rom[0xB2] != 0x96 or (sum(rom[0xA0:0xBE]) + 0x19) & 255:
         raise ValueError('Invalid GBA header/checksum')
-    checks = ['8 MiB ROM', 'game/region/revision', 'GBA header checksum']
+    checks = [f'{profile.rom_bytes // (1024*1024)} MiB ROM', 'game/region/revision', 'GBA header checksum']
     for rule in RULES[profile.key]:
         if hashlib.sha256(rom[rule['start']:rule['end']]).hexdigest() != rule['sha256']:
             raise ValueError('Incompatible ROM: ' + rule['name'] +

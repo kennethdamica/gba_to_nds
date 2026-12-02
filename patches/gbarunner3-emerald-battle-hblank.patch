@@ -1,0 +1,44 @@
+--- a/code/core/arm9/source/Emulator/HBlankIrq.s
++++ b/code/core/arm9/source/Emulator/HBlankIrq.s
+@@ -11,5 +11,10 @@
+ /// @param lr Return address.
+ arm_func emu_hblankIrq
++#ifndef GBAR3_TEST
++    b emeraldBattleHblank
++.global emeraldBattleHblankReturn
++emeraldBattleHblankReturn:
++#endif
+     // Don't tigger hblank irq on scanlines beyond the gba screen
+     mov r13, #0x04000000
+     ldrh lr, [r13, #6]
+--- a/code/core/arm9/source/JitPatcher/JitCommon.c
++++ b/code/core/arm9/source/JitPatcher/JitCommon.c
+@@ -11,7 +11,9 @@
+ [[gnu::section(".ewram.bss")]]
+ jit_state_t gJitState;
+ 
+-[[gnu::section(".itcm"), gnu::optimize("Oz")]]
++// Emerald uses startup JIT patches and then disables dynamic JIT. Reserve
++// fast instruction RAM for the per-scanline path instead of these helpers.
++[[gnu::section(".ewram"), gnu::optimize("Oz")]]
+ u32 jit_getJitBitsOffset(const void* ptr)
+ {
+     u32 jitBitsOffset;
+@@ -88,7 +90,7 @@
+     return (void*)0xFFFFFFFF;
+ }
+ 
+-[[gnu::section(".itcm")]]
++[[gnu::section(".ewram")]]
+ bool jit_isBlockJitted(void* ptr)
+ {
+     if ((u32)ptr >= ROM_LINEAR_GBA_ADDRESS)
+@@ -101,7 +103,7 @@
+     return (*jitBits >> bitIdx) & 1;
+ }
+ 
+-[[gnu::section(".itcm")]]
++[[gnu::section(".ewram")]]
+ void jit_ensureBlockJitted(void* ptr)
+ {
+     if ((u32)ptr >= ROM_LINEAR_GBA_ADDRESS)

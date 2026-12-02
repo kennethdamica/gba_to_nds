@@ -1,7 +1,8 @@
-gba-ds-pack 0.3.0 — preview
+gba-ds-pack 0.4.0 — preview
 
 The GBA DS desktop app creates DS packages for Metroid Fusion and Zelda: A Link to
-the Past & Four Swords (ALttP adventure). Supply your own ROM and GBA BIOS.
+the Past & Four Swords (ALttP adventure), plus Pokemon Emerald. Supply your own
+ROM and GBA BIOS.
 No Python, Docker, emulator or compiler installation is needed. Works offline.
 No game ROM, game graphics or BIOS is included.
 
@@ -23,8 +24,8 @@ OPTIONAL COMMAND LINE
   ./gba-ds-pack "Metroid Fusion (USA).gba" --bios bios.bin -o Fusion.nds
   ./gba-ds-pack "Zelda ALttP (USA).gba" --bios bios.bin -o Zelda.nds
 
-The game is detected by SHA-1. Both supported originals are US revision 0,
-8 MiB. Run --list-games to see the exact hashes. The original 16 KiB GBA BIOS
+The game is detected by SHA-1. Supported originals are US revision 0: Fusion and Zelda
+are 8 MiB; Emerald USA/Europe is 16 MiB. Run --list-games to see the exact hashes. The original 16 KiB GBA BIOS
 can be a .bin or ZIP containing exactly one such file.
 
 EXPERIMENTAL VARIANTS
@@ -44,19 +45,20 @@ still verify the actual supplied ROM during extraction and on subsequent boots.
 
 OUTPUT AND DS USE
 
-Use -o to choose any destination. Defaults are Fusion.nds or Zelda.nds in your
+Use -o to choose any destination. Defaults are Fusion.nds, Zelda.nds or Emerald.nds in your
 current directory. Existing output files are never overwritten; inputs are read
 only. --manifest writes a build report; --json prints machine-readable results.
 --inspect FILE.nds verifies a package. --help lists all options.
 Exit codes: 0 success, 1 input/file error, 2 usage error, 130 cancellation.
 
-Copy the generated NDS to the flashcart SD root as Fusion.nds or Zelda.nds.
+Copy the generated NDS to the flashcart SD root as Fusion.nds, Zelda.nds or Emerald.nds.
 A compatible DLDI launcher and writable SD are required. Leave about 9 MiB extra
-free for extraction. Later launches verify and reuse the extracted files.
-Keep _fusion and _alttp when replacing packages. Saves live at:
+free for extraction (17 MiB for Emerald). Later launches verify and reuse the extracted files.
+Keep _fusion, _alttp and _emerald when replacing packages. Saves live at:
 
   _fusion/<actual ROM SHA-1>/rom.sav
   _alttp/<actual ROM SHA-1>/rom.sav
+  _emerald/<actual ROM SHA-1>/rom.sav
 
 Verified originals retain their previous save paths. Do not redistribute your
 generated NDS; it contains your game and BIOS.

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build the pinned interpreter core with ARM9 abort and L4 interworking corrections."""
+"""Build the pinned interpreter with ARM9 abort, interworking and cache-lockdown corrections."""
 import argparse
 import hashlib
 import json

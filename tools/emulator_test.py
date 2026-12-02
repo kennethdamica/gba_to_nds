@@ -109,6 +109,7 @@ def worker(args):
     (root / "result.json").write_text(json.dumps(result, indent=2))
     from array import array
     audio_samples=array("h")
+    audio_frame_ranges=[]
     audio_rate=None
     images = {}
     capture_frames = {int(n) for n in args.capture.split(",")} | {args.frames}
@@ -202,6 +203,7 @@ def worker(args):
                     target[event['offset']:event['offset']+len(data)] = data
             emu.run()
             if args.audio_start is not None and args.audio_start<=frame<=args.audio_end:
+                audio_frame_ranges.append([frame, len(audio_samples)//2, len(emu.audio.buffer)//2])
                 audio_samples.extend(emu.audio.buffer)
             del emu.audio.buffer[:]
             result["frames_completed"] = frame
@@ -244,7 +246,8 @@ def worker(args):
         with wave.open(str(root/"audio.wav"),"wb") as output:
             output.setnchannels(2);output.setsampwidth(2);output.setframerate(audio_rate)
             output.writeframes(audio_samples.tobytes())
-        result["audio_capture"]=dict(file="audio.wav",sample_rate=audio_rate,frames=len(audio_samples)//2,start=args.audio_start,end=args.audio_end)
+        result["audio_capture"]=dict(file="audio.wav",sample_rate=audio_rate,frames=len(audio_samples)//2,start=args.audio_start,end=args.audio_end,
+                                    frame_ranges=audio_frame_ranges)
     def check(name, condition):
         result["assertions"].append({"name": name, "passed": bool(condition)})
     if args.assert_probe:

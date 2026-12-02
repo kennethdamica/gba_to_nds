@@ -1,0 +1,52 @@
+--- a/code/core/arm9/source/Emulator/VBlankIrq.s
++++ b/code/core/arm9/source/Emulator/VBlankIrq.s
+@@ -6,1 +6,13 @@
+-arm_func emu_vblankIrq
++arm_func emu_vblankIrq
++#ifndef GBAR3_TEST
++    ldr lr,= gLidSleep
++    mcr p15, 0, lr, c7, c6, 1
++    ldr lr, [lr, #4]
++    cmp lr, #1 // LID_REQUESTED
++    bne lidSleepNotRequested
++    ldr sp,= dtcmIrqStackEnd
++    push {r0-r3,r12}
++    bl lidSleepVBlank
++    pop {r0-r3,r12}
++lidSleepNotRequested:
++#endif
+--- a/code/core/arm7/source/main.cpp
++++ b/code/core/arm7/source/main.cpp
+@@ -35,1 +35,3 @@
+-    rtos_signalEvent(&sVBlankEvent);
++    extern void lidSleepScan();
++    lidSleepScan();
++    rtos_signalEvent(&sVBlankEvent);
+@@ -137,1 +137,3 @@
+-    checkMcuIrq();
++    extern void lidSleepUpdate();
++    lidSleepUpdate();
++    checkMcuIrq();
+--- a/code/core/common/GbaSaveShared.h
++++ b/code/core/common/GbaSaveShared.h
+@@ -12,1 +12,2 @@
+-    u32 saveDataSize;
++    u32 saveDataSize;
++    u32 lidSleepBuffer; // runtime-only mailbox; not part of the GBA save
+--- a/code/core/arm9/source/Save/Save.cpp
++++ b/code/core/arm9/source/Save/Save.cpp
+@@ -14,1 +14,2 @@
+-#include "Save.h"
++#include "Save.h"
++#include "LidSleep.h"
+@@ -130,1 +130,2 @@
+-    ipc_sendWordDirect(
++    gGbaSaveShared.lidSleepBuffer = lidSleepInitialize();
++    ipc_sendWordDirect(
+--- a/code/core/arm7/source/IpcServices/GbaSaveIpcService.cpp
++++ b/code/core/arm7/source/IpcServices/GbaSaveIpcService.cpp
+@@ -14,1 +14,3 @@
+-            SendResponseMessage(0);
++            extern void lidSleepRegister(u32 address);
++            lidSleepRegister(_saveShared->lidSleepBuffer);
++            SendResponseMessage(0);

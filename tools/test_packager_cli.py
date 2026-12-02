@@ -11,7 +11,7 @@ import subprocess
 import sys
 import tempfile
 from package_fusion import ROOT, build, read_bios
-from game_profiles import ALTTP, FUSION
+from game_profiles import ALTTP, FUSION, EMERALD, PROFILES
 from fusion_pack import VERSION, runtime_directory
 
 
@@ -45,7 +45,7 @@ def main():
         check('help', 'Create a DS package' in run('--help').stdout)
         check('missing_arguments_exit_2', run().returncode==2)
         listing=run('--list-games','--json')
-        check('supported_revision_list', listing.returncode==0 and len(json.loads(listing.stdout))==2)
+        check('supported_revision_list', listing.returncode==0 and len(json.loads(listing.stdout))==len(PROFILES))
         destination=folder/'My output — DS 日本語'/'Fusion.nds'
         made=run(rom,'--bios',bios,'-o',destination,'--json')
         check('standalone_generates_NDS',made.returncode==0 and destination.is_file())
@@ -95,7 +95,18 @@ def main():
         check('Zelda_matches_gameplay_validated_release',sha(zelda_output)==lock['games']['alttp']['reference_package_sha256'])
         check('Zelda_inspect_detects_profile',json.loads(run('--inspect',zelda_output,'--json').stdout)['game']=='alttp')
         check('explicit_wrong_game_rejected',run(zelda,'--bios',bios,'--game','fusion','-o',bad).returncode==1)
-        for profile, original in ((FUSION,rom),(ALTTP,zelda)):
+        emerald = folder/'My Emerald ROM.gba'
+        shutil.copy2(ROOT/'Pokemon - Emerald Version (USA, Europe).gba', emerald)
+        emerald_before = sha(emerald)
+        emerald_output = folder/'Emerald.nds'
+        made_emerald = run(emerald, '--bios', bios, '-o', emerald_output, '--json')
+        check('Emerald_detected_and_packaged', made_emerald.returncode == 0 and
+              json.loads(made_emerald.stdout)['game'] == 'emerald')
+        check('Emerald_matches_validated_package', sha(emerald_output) ==
+              lock['games']['emerald']['reference_package_sha256'])
+        check('Emerald_inspect_detects_profile', json.loads(run('--inspect', emerald_output, '--json').stdout)['game'] == 'emerald')
+        check('Emerald_input_preserved', sha(emerald) == emerald_before)
+        for profile, original in ((FUSION,rom),(ALTTP,zelda),(EMERALD,emerald)):
             variant=folder/(profile.key+'-variant.gba')
             changed=bytearray(original.read_bytes());changed[-1]^=1;variant.write_bytes(changed)
             target=folder/(profile.key+'-variant.nds')
@@ -119,10 +130,10 @@ def main():
     members=list(archive.toc)
     normalized={name.replace('\\','/'):name for name in members}
     runtime=[name for name in normalized if name.startswith('runtime/')]
-    expected_runtime = [f'runtime/{profile.key}/{name}' for profile in (FUSION,ALTTP)
+    expected_runtime = [f'runtime/{profile.key}/{name}' for profile in PROFILES.values()
                         for name in ('manifest.json', 'sdcard/'+profile.template)]
     check('bundled_runtime_allowlist',sorted(runtime)==sorted(expected_runtime))
-    for profile in (FUSION,ALTTP):
+    for profile in PROFILES.values():
         check(profile.key+'_bundled_template_matches',
               archive.extract(normalized[f'runtime/{profile.key}/sdcard/{profile.template}']) ==
               (runtime_directory(profile)/'sdcard'/profile.template).read_bytes())
@@ -130,7 +141,8 @@ def main():
           (ROOT/'tools/rom_compatibility.json').read_bytes())
     check('no_game_or_BIOS_members',not any(name.lower().endswith(('.gba','bios.bin','bios.zip')) for name in members))
     # Inspect every outer payload for exact supplied game/BIOS content hashes.
-    prohibited={hashlib.sha256((ROOT/'Metroid Fusion (USA).gba').read_bytes()).hexdigest(),
+    prohibited={hashlib.sha256((ROOT/'Pokemon - Emerald Version (USA, Europe).gba').read_bytes()).hexdigest(),
+                hashlib.sha256((ROOT/'Metroid Fusion (USA).gba').read_bytes()).hexdigest(),
                 hashlib.sha256((ROOT/'Legend of Zelda, The - A Link to the Past & Four Swords (USA).gba').read_bytes()).hexdigest(),
                 hashlib.sha256(read_bios(ROOT/'gba_bios.zip')).hexdigest()}
     check('no_proprietary_payload_bytes',not any(hashlib.sha256(archive.extract(name)).hexdigest() in prohibited

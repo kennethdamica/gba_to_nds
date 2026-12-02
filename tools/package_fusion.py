@@ -10,7 +10,7 @@ import sys
 import tempfile
 import zipfile
 from fusion_profile import FUSION_SHA1, BIOS_SHA256, ROM_BYTES
-from game_profiles import FUSION, ALTTP
+from game_profiles import FUSION, ALTTP, PROFILES
 from rom_compatibility import validate_rom
 from nds_banner import crc16, set_menu_banner, TITLES
 
@@ -53,8 +53,8 @@ def read_bios(path):
 
 
 def inspect_package(path, *, profile=FUSION):
-    if path.stat().st_size > 16 * 1024 * 1024:
-        raise ValueError('File is too large for a Fusion NDS package')
+    if path.stat().st_size > max(p.rom_bytes for p in PROFILES.values()) + 1024 * 1024:
+        raise ValueError('File is too large for a supported NDS package')
     data = path.read_bytes()
     if len(data) < 0x200 or crc16(data[:0x15E]) != struct.unpack_from('<H', data, 0x15E)[0]:
         raise ValueError('Invalid NDS header checksum')
@@ -75,7 +75,7 @@ def inspect_package(path, *, profile=FUSION):
         previous = end
     manifest = payloads['manifest.bin']
     if profile is None:
-        profile = next((p for p in (FUSION, ALTTP) if manifest[:8] == p.magic), None)
+        profile = next((p for p in PROFILES.values() if manifest[:8] == p.magic), None)
     if profile is None or len(manifest) not in (76, 80) or manifest[:8] != profile.magic:
         raise ValueError('Unsupported package manifest')
     version, abi = struct.unpack_from('<II', manifest, 8)
@@ -89,7 +89,7 @@ def inspect_package(path, *, profile=FUSION):
     if bool(flags & 1) != compatibility['experimental']:
         raise ValueError('ROM compatibility flag disagrees with its identity')
     data_root = Path(profile.directory) / compatibility['rom_sha1']
-    if hashlib.sha256(payloads['bios.bin']).hexdigest() != BIOS_SHA256 or payloads['config.json'] != CONFIG:
+    if hashlib.sha256(payloads['bios.bin']).hexdigest() != BIOS_SHA256 or payloads['config.json'] != profile.config:
         raise ValueError('Unsupported BIOS/configuration')
     if struct.unpack_from('<I', data, 0x80)[0] != len(data):
         raise ValueError('NDS used size disagrees with file size')
@@ -135,8 +135,8 @@ def build(runtime_dir, rom_path, bios_path, output, *, write_manifest=True, prof
     sidecar = output.with_suffix('.manifest.json')
     if os.path.lexists(output) or (write_manifest and os.path.lexists(sidecar)):
         raise ValueError('Output must be new; existing packages are never overwritten')
-    if not rom_path.is_file() or rom_path.stat().st_size != ROM_BYTES:
-        raise ValueError(f'Only the verified US {profile.title} ROM is supported (8 MiB, original revision)')
+    if not rom_path.is_file() or rom_path.stat().st_size != profile.rom_bytes:
+        raise ValueError(f'Only the verified US {profile.title} ROM is supported ({profile.rom_bytes // (1024*1024)} MiB, original revision)')
     rom, bios = rom_path.read_bytes(), read_bios(bios_path)
     compatibility = validate_rom(rom, profile, allow_unsupported=allow_unsupported_rom)
     template = runtime_dir / 'sdcard' / profile.template
@@ -164,10 +164,10 @@ def build(runtime_dir, rom_path, bios_path, output, *, write_manifest=True, prof
     align(4)
     fat = len(data)
     data.extend(b'\0'*32)
-    manifest = profile.magic + struct.pack('<II', abi, abi) + b''.join(hashlib.sha1(b).digest() for b in (rom,bios,CONFIG))
+    manifest = profile.magic + struct.pack('<II', abi, abi) + b''.join(hashlib.sha1(b).digest() for b in (rom,bios,profile.config))
     if abi == 2:
         manifest += struct.pack('<I', int(compatibility['experimental']))
-    for i, payload in enumerate((manifest,rom,bios,CONFIG)):
+    for i, payload in enumerate((manifest,rom,bios,profile.config)):
         align(512)
         start = len(data)
         data.extend(payload)

@@ -117,7 +117,7 @@ power-loss atomicity is not promised.
 ## Automated builds and releases
 
 Pushes to `main` build both native platform executables and retain tested ZIPs
-as Actions artifacts. Pushing a matching version tag, such as `v0.3.0`, rebuilds
+as Actions artifacts. Pushing a matching version tag, such as `v0.4.0`, rebuilds
 and publishes a GitHub prerelease with both ZIPs and checksums.
 [GitHub publishing](github-setup.md) describes the workflow and release steps.
 CI uses no game data; it verifies templates against locally validated hashes.
@@ -130,7 +130,7 @@ Start with [development setup](development.md). Build both runtimes:
 .venv/bin/python -m pip install -r requirements-packager.txt
 .venv/bin/python tools/build_dual_screen.py --hardware-diagnostics
 .venv/bin/python tools/build_dual_screen.py --game alttp --package-template
-.venv/bin/python tools/build_packager.py --output artifacts/packager-0.3.0
+.venv/bin/python tools/build_packager.py --output artifacts/packager-0.4.0
 ```
 
 The freezer checks each template against its build manifest, source hashes and
@@ -152,8 +152,8 @@ under Wine in Docker:
 
 ```sh
 .venv/bin/python tools/build_windows_packager.py \
-  --output artifacts/packager-0.3.0 \
-  --test-output artifacts/packager-0.3.0-windows-test
+  --output artifacts/packager-0.4.0 \
+  --test-output artifacts/packager-0.4.0-windows-test
 ```
 
 The helper verifies cached/downloaded Python and wheel checksums; its Docker
@@ -169,7 +169,7 @@ Outputs under the chosen build directory:
 
 - `macos-arm64/gba-ds-pack` and `windows-x86_64/gba-ds-pack.exe`.
 - `macos-arm64/GBA DS.app` or `windows-x86_64/GBA DS.exe` in desktop builds.
-- `gba-ds-pack-0.3.0-<platform>-preview.zip`, including usage and license notices;
+- `gba-ds-pack-0.4.0-<platform>-preview.zip`, including usage and license notices;
   CLI-only builds use the `gba-ds-cli-` prefix instead.
 - Per-platform `build.json`, recording executable, runtime and source hashes.
 
@@ -185,8 +185,8 @@ source control. Existing output directories are refused.
 .venv/bin/python -m unittest discover -s tests/alttp -v
 .venv/bin/python tools/test_package_variants.py --output artifacts/variant-test-new
 .venv/bin/python tools/test_packager_cli.py \
-  --executable artifacts/packager-0.3.0/macos-arm64/gba-ds-pack \
-  --output artifacts/packager-0.3.0-macos-test
+  --executable artifacts/packager-0.4.0/macos-arm64/gba-ds-pack \
+  --output artifacts/packager-0.4.0-macos-test
 ```
 
 Local tests require user-supplied game/BIOS files. The executable test runs the

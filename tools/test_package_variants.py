@@ -44,7 +44,8 @@ def main():
 
     for profile, filename in zip(PROFILES.values(), (
             'Metroid Fusion (USA).gba',
-            'Legend of Zelda, The - A Link to the Past & Four Swords (USA).gba')):
+            'Legend of Zelda, The - A Link to the Past & Four Swords (USA).gba',
+            'Pokemon - Emerald Version (USA, Europe).gba')):
         work = root/profile.key; work.mkdir()
         source = ROOT/filename
         variant = bytearray(source.read_bytes()); variant[-1] ^= 1

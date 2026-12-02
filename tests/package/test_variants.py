@@ -9,7 +9,7 @@ import unittest
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / 'tools'))
-from game_profiles import FUSION, ALTTP
+from game_profiles import FUSION, ALTTP, EMERALD
 from package_fusion import build, inspect_package
 from rom_compatibility import validate_rom
 
@@ -19,6 +19,7 @@ class VariantTests(unittest.TestCase):
         for profile, filename, runtime in (
             (FUSION, 'Metroid Fusion (USA).gba', 'hardware-runtime'),
             (ALTTP, 'Legend of Zelda, The - A Link to the Past & Four Swords (USA).gba', 'alttp-package-runtime'),
+            (EMERALD, 'Pokemon - Emerald Version (USA, Europe).gba', 'emerald-package-runtime'),
         ):
             with self.subTest(game=profile.key), tempfile.TemporaryDirectory() as temp:
                 source = ROOT / filename
@@ -67,7 +68,7 @@ class VariantTests(unittest.TestCase):
                     damaged = bytearray(original); damaged[offset] ^= 1
                     with self.assertRaisesRegex(ValueError, error):
                         validate_rom(damaged, profile, True)
-                with self.assertRaisesRegex(ValueError, '8 MiB'):
+                with self.assertRaisesRegex(ValueError, f'{profile.rom_bytes//(1024*1024)} MiB'):
                     validate_rom(original[:-1], profile, True)
                 if profile == ALTTP:
                     damaged = bytearray(original); damaged[0x3BFC58] = 0

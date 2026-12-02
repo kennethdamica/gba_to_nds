@@ -1,0 +1,17 @@
+--- a/code/core/arm9/gbarunner9.ld
++++ b/code/core/arm9/gbarunner9.ld
+@@ -67,1 +67,1 @@
+-		*(EXCLUDE_FILE(FusionScreen.size.o ColorProfiles.o JsonAppSettingsSerializer.o SaveTagScanner.o) .rodata)
++		*(EXCLUDE_FILE(FusionScreen.size.o ColorProfiles.o JsonAppSettingsSerializer.o SaveTagScanner.o main.o) .rodata)
+@@ -70,1 +70,1 @@
+-		*(EXCLUDE_FILE(FusionScreen.size.o ColorProfiles.o JsonAppSettingsSerializer.o SaveTagScanner.o) .rodata.*)
++		*(EXCLUDE_FILE(FusionScreen.size.o ColorProfiles.o JsonAppSettingsSerializer.o SaveTagScanner.o main.o) .rodata.*)
+@@ -255,1 +255,2 @@
+ 	    *SaveTagScanner.o(.rodata .rodata.*)
++	    *main.o(.rodata .rodata.*)
+--- a/code/core/arm9/source/Core/Environment.cpp
++++ b/code/core/arm9/source/Core/Environment.cpp
+@@ -27,1 +27,2 @@
+-    if (((*(vu32*)0x04004000) & 3) == 1)
++    // SCFG_A9ROM is 16-bit; do not read the adjacent reserved halfword.
++    if (((*(vu16*)0x04004000) & 3) == 1)

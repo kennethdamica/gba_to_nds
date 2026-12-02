@@ -38,5 +38,31 @@
       "name": "map adapter tables",
       "sha256": "3e81f4eb2a86a1e88145785e1f93a8aadb760d451d13e8dd9a453613f1057df6"
     }
+  ],
+  "emerald": [
+    {
+      "start": 0,
+      "end": 160,
+      "name": "boot header",
+      "sha256": "34e3b1cfafe3b6fd05dc31b8466cd2deba8ae4042c6242fe9685d9fbf2cd2e06"
+    },
+    {
+      "start": 192,
+      "end": 3080192,
+      "name": "engine code and memory layout",
+      "sha256": "67668158b4a5863d26edd2f885c81ffff391528042d3a9daa513b18f227deb51"
+    },
+    {
+      "start": 4064548,
+      "end": 4747264,
+      "name": "map layout and header tables",
+      "sha256": "8026e187f607757f58eca0c0cace8f7c2df70a281ca16c12fa6b5b752c49e749"
+    },
+    {
+      "start": 5895996,
+      "end": 5905188,
+      "name": "Hoenn map artwork, names and section geometry",
+      "sha256": "c21e6c3323c027324bf199011318f7525a9091c790050b9593118173aa45af06"
+    }
   ]
 }

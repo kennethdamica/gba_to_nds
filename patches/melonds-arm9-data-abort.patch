@@ -1,8 +1,37 @@
 diff --git a/src/ARM.cpp b/src/ARM.cpp
-index 3937a994..5b9c36c7 100644
+index 3937a994..0eef1d98 100644
 --- a/src/ARM.cpp
 +++ b/src/ARM.cpp
-@@ -572,7 +572,15 @@ void ARMv5::PrefetchAbort()
+@@ -321,6 +321,8 @@ void ARMv5::JumpTo(u32 addr, bool restorecpsr)
+         // doesn't matter if we put garbage in the MSbs there
+         if (addr & 0x2)
+         {
++            NextInstrAbort[0] = !(PU_Map[addr >> 12] & 4);
++            NextInstrAbort[1] = !(PU_Map[(addr+2) >> 12] & 4);
+             NextInstr[0] = CodeRead32(addr-2, true) >> 16;
+             Cycles += CodeCycles;
+             NextInstr[1] = CodeRead32(addr+2, false);
+@@ -328,8 +330,10 @@ void ARMv5::JumpTo(u32 addr, bool restorecpsr)
+         }
+         else
+         {
++            NextInstrAbort[0] = !(PU_Map[addr >> 12] & 4);
+             NextInstr[0] = CodeRead32(addr, true);
+             NextInstr[1] = NextInstr[0] >> 16;
++            NextInstrAbort[1] = NextInstrAbort[0];
+             Cycles += CodeCycles;
+         }
+ 
+@@ -342,6 +346,8 @@ void ARMv5::JumpTo(u32 addr, bool restorecpsr)
+ 
+         if (newregion != oldregion) SetupCodeMem(addr);
+ 
++        NextInstrAbort[0] = !(PU_Map[addr >> 12] & 4);
++        NextInstrAbort[1] = !(PU_Map[(addr + 4) >> 12] & 4);
+         NextInstr[0] = CodeRead32(addr, true);
+         Cycles += CodeCycles;
+         NextInstr[1] = CodeRead32(addr+4, false);
+@@ -572,7 +578,15 @@ void ARMv5::PrefetchAbort()
  
  void ARMv5::DataAbort()
  {
@@ -19,15 +48,36 @@ index 3937a994..5b9c36c7 100644
  
      u32 oldcpsr = CPSR;
      CPSR &= ~0xBF;
-@@ -657,6 +665,7 @@ void ARMv5::Execute()
+@@ -657,6 +671,17 @@ void ARMv5::Execute()
          else
  #endif
          {
 +            DataAbortTaken = false;
++            // A sequential fetch can leave an executable MPU region too.
++            // Fault when that instruction reaches execution, not while an
++            // earlier instruction is still consuming its prefetched pipeline.
++            if (NextInstrAbort[0])
++            {
++                PrefetchAbort();
++                NDS.ARM9Timestamp += Cycles;
++                Cycles = 0;
++                continue;
++            }
              if (CPSR & 0x20) // THUMB
              {
                  if constexpr (mode == CPUExecuteMode::InterpreterGDB)
-@@ -671,6 +680,15 @@ void ARMv5::Execute()
+@@ -666,11 +691,25 @@ void ARMv5::Execute()
+                 R[15] += 2;
+                 CurInstr = NextInstr[0];
+                 NextInstr[0] = NextInstr[1];
++                NextInstrAbort[0] = NextInstrAbort[1];
+                 if (R[15] & 0x2) { NextInstr[1] >>= 16; CodeCycles = 0; }
+-                else             NextInstr[1] = CodeRead32(R[15], false);
++                else
++                {
++                    NextInstrAbort[1] = !(PU_Map[R[15] >> 12] & 4);
++                    NextInstr[1] = CodeRead32(R[15], false);
++                }
  
                  // actually execute
                  u32 icode = (CurInstr >> 6) & 0x3FF;
@@ -43,7 +93,15 @@ index 3937a994..5b9c36c7 100644
                  ARMInterpreter::THUMBInstrTable[icode](this);
              }
              else
-@@ -688,6 +706,8 @@ void ARMv5::Execute()
+@@ -682,12 +721,16 @@ void ARMv5::Execute()
+                 R[15] += 4;
+                 CurInstr = NextInstr[0];
+                 NextInstr[0] = NextInstr[1];
++                NextInstrAbort[0] = NextInstrAbort[1];
++                NextInstrAbort[1] = !(PU_Map[R[15] >> 12] & 4);
+                 NextInstr[1] = CodeRead32(R[15], false);
+ 
+                 // actually execute
                  if (CheckCondition(CurInstr >> 28))
                  {
                      u32 icode = ((CurInstr >> 4) & 0xF) | ((CurInstr >> 16) & 0xFF0);
@@ -53,7 +111,7 @@ index 3937a994..5b9c36c7 100644
                  }
                  else if ((CurInstr & 0xFE000000) == 0xFA000000)
 diff --git a/src/ARM.h b/src/ARM.h
-index 88f970ba..d7fa8a85 100644
+index 88f970ba..1026cb9c 100644
 --- a/src/ARM.h
 +++ b/src/ARM.h
 @@ -178,6 +178,10 @@ public:
@@ -67,8 +125,27 @@ index 88f970ba..d7fa8a85 100644
      u32 CurInstr;
      u32 NextInstr[2];
  
+@@ -310,7 +314,7 @@ public:
+     void UpdateDTCMSetting();
+     void UpdateITCMSetting();
+ 
+-    void UpdatePURegion(u32 n);
++    void UpdatePURegion(u32 n, u32 clipStart = 0, u32 clipEnd = 0x100000);
+     void UpdatePURegions(bool update_all);
+ 
+     u32 RandomLineIndex();
+@@ -338,6 +342,9 @@ public:
+     u8 ITCM[ITCMPhysicalSize];
+     u8* DTCM;
+ 
++    u8 NextInstrAbort[2];
++    u32 ICacheLockdown;
++    u32 CacheDebugIndex;
+     u8 ICache[0x2000];
+     u32 ICacheTags[64*4];
+     u8 ICacheCount[64];
 diff --git a/src/ARMInterpreter_LoadStore.cpp b/src/ARMInterpreter_LoadStore.cpp
-index e36c5471..ab229bb0 100644
+index e36c5471..c255e120 100644
 --- a/src/ARMInterpreter_LoadStore.cpp
 +++ b/src/ARMInterpreter_LoadStore.cpp
 @@ -23,6 +23,13 @@
@@ -516,17 +593,24 @@ index e36c5471..ab229bb0 100644
              first = false;
              base += 4;
          }
-@@ -741,7 +807,8 @@ void T_POP(ARM* cpu)
+@@ -741,9 +807,14 @@ void T_POP(ARM* cpu)
          u32 pc;
          if (first) cpu->DataRead32 (base, &pc);
          else       cpu->DataRead32S(base, &pc);
 -        if (cpu->Num==1) pc |= 0x1;
+-        cpu->JumpTo(pc);
 +        if (cpu->DataAbortTaken) return;
 +        if (!LoadPCInterworks(cpu)) pc |= 0x1;
-         cpu->JumpTo(pc);
          base += 4;
++        // Commit the POP before a destination prefetch abort changes SP banks.
++        cpu->R[13] = base;
++        cpu->JumpTo(pc);
++        cpu->AddCycles_CDI();
++        return;
      }
-@@ -761,6 +828,7 @@ void T_STMIA(ARM* cpu)
+ 
+     cpu->R[13] = base;
+@@ -761,6 +832,7 @@ void T_STMIA(ARM* cpu)
          {
              if (first) cpu->DataWrite32 (base, cpu->R[i]);
              else       cpu->DataWrite32S(base, cpu->R[i]);
@@ -534,7 +618,7 @@ index e36c5471..ab229bb0 100644
              first = false;
              base += 4;
          }
-@@ -782,6 +850,7 @@ void T_LDMIA(ARM* cpu)
+@@ -782,6 +854,7 @@ void T_LDMIA(ARM* cpu)
          {
              if (first) cpu->DataRead32 (base, &cpu->R[i]);
              else       cpu->DataRead32S(base, &cpu->R[i]);
@@ -543,10 +627,225 @@ index e36c5471..ab229bb0 100644
              base += 4;
          }
 diff --git a/src/CP15.cpp b/src/CP15.cpp
-index 9fa0281b..f030a536 100644
+index 9fa0281b..2692fcc5 100644
 --- a/src/CP15.cpp
 +++ b/src/CP15.cpp
-@@ -902,6 +902,12 @@ void ARMv5::DataRead32(u32 addr, u32* val)
+@@ -56,6 +56,9 @@ void ARMv5::CP15Reset()
+     DTCMBase = 0xFFFFFFFF;
+     DTCMMask = 0;
+ 
++    NextInstrAbort[0] = NextInstrAbort[1] = 0;
++    ICacheLockdown = 0;
++    CacheDebugIndex = 0;
+     memset(ICache, 0, 0x2000);
+     ICacheInvalidateAll();
+     memset(ICacheCount, 0, 64);
+@@ -94,6 +97,24 @@ void ARMv5::CP15DoSavestate(Savestate* file)
+ 
+     file->VarArray(PU_Region, 8*sizeof(u32));
+ 
++    // Optional section keeps older states usable; explicit cache loads/tags
++    // must survive state restoration for software that executes locked code.
++    if (file->Saving || file->HasSection("ICLK"))
++    {
++        file->Section("ICLK");
++        file->VarArray(NextInstrAbort, sizeof(NextInstrAbort));
++        file->Var32(&ICacheLockdown);
++        file->Var32(&CacheDebugIndex);
++        file->VarArray(ICache, sizeof(ICache));
++        file->VarArray(ICacheTags, sizeof(ICacheTags));
++    }
++    else
++    {
++        NextInstrAbort[0] = NextInstrAbort[1] = 0;
++        ICacheLockdown = CacheDebugIndex = 0;
++        ICacheInvalidateAll();
++    }
++
+     if (!file->Saving)
+     {
+         UpdateDTCMSetting();
+@@ -149,7 +170,7 @@ void ARMv5::UpdateITCMSetting()
+ 
+ // covers updates to a specific PU region's cache/etc settings
+ // (not to the region range/enabled status)
+-void ARMv5::UpdatePURegion(u32 n)
++void ARMv5::UpdatePURegion(u32 n, u32 clipStart, u32 clipEnd)
+ {
+     if (!(CP15Control & (1<<0)))
+         return;
+@@ -196,6 +217,10 @@ void ARMv5::UpdatePURegion(u32 n)
+     u32 end = start + (1<<size); // add 1 left shifted by size to start to determine end point
+     // dont need to bounds check the end point because the force alignment inherently prevents it from breaking
+ 
++    start = std::max(start, clipStart);
++    end = std::min(end, clipEnd);
++    if (start >= end) return;
++
+     u8 usermask = 0;
+     u8 privmask = 0;
+ 
+@@ -579,24 +604,30 @@ void ARMv5::CP15Write(u32 id, u32 val)
+     case 0x661:
+     case 0x670:
+     case 0x671:
+-        char log_output[1024];
+-        PU_Region[(id >> 4) & 0xF] = val;
+-
+-        std::snprintf(log_output,
+-                 sizeof(log_output),
+-                 "PU: region %d = %08X : %s, start: %08X size: %02X\n",
+-                 (id >> 4) & 0xF,
+-                 val,
+-                 val & 1 ? "enabled" : "disabled",
+-                 val & 0xFFFFF000,
+-                 (val & 0x3E) >> 1
+-        );
+-        Log(LogLevel::Debug, "%s", log_output);
+-        // Some implementations of Log imply a newline, so we build up the line before printing it
+-
+-        // TODO: smarter region update for this?
+-        UpdatePURegions(true);
++    {
++        u32 region = (id >> 4) & 7;
++        u32 old = PU_Region[region];
++        if (old == val) return;
++        PU_Region[region] = val;
++        // Rebuild only the old/new ranges, in priority order. High-code
++        // runtimes remap one page frequently; walking all 4 GiB each time
++        // makes instruction-cache paging impractical in the interpreter.
++        if (CP15Control & 1)
++        {
++            for (u32 config : {old, val})
++            {
++                if (!(config & 1)) continue;
++                u32 size = std::max(int((config >> 1) & 31) - 11, 0);
++                u32 start = ((config >> 12) >> size) << size;
++                u32 end = start + (1u << size);
++                memset(PU_UserMap + start, 0, end - start);
++                memset(PU_PrivMap + start, 0, end - start);
++                for (u32 n = 0; n < 8; ++n) UpdatePURegion(n, start, end);
++                UpdateRegionTimings(start, end);
++            }
++        }
+         return;
++    }
+ 
+ 
+     case 0x704:
+@@ -614,11 +645,33 @@ void ARMv5::CP15Write(u32 id, u32 val)
+         //Halt(255);
+         return;
+     case 0x752:
+-        Log(LogLevel::Warn, "CP15: ICACHE INVALIDATE WEIRD. %08X\n", val);
+-        //Halt(255);
++        ICacheTags[((val >> 5) & 63) * 4 + (val >> 30)] = 1;
+         return;
+ 
+ 
++    case 0x7D1: // Explicit instruction line prefetch (ARM946E-S c7).
++    {
++        u32 set = (val >> 5) & 63;
++        u32 way = ICacheLockdown & 3;
++        u32 line = set * 4 + way;
++        // In load mode the selected segment is filled even on a cache hit.
++        // Outside load mode choose an unlocked segment, preserving locked ones.
++        if (!(ICacheLockdown & 0x80000000))
++        {
++            for (u32 n = 0; n < 4; ++n)
++                if (ICacheTags[set * 4 + n] == (val & ~0x7FFu)) return;
++            way += RandomLineIndex() % (4 - way);
++            line = set * 4 + way;
++        }
++        for (u32 n = 0; n < 32; n += 4)
++            *(u32*)&ICache[(line << 5) + n] = NDS.ARM9Read32((val & ~31u) + n);
++        ICacheTags[line] = val & ~0x7FFu;
++        return;
++    }
++    case 0x901:
++        ICacheLockdown = val & 0x80000003;
++        return;
++
+     case 0x761:
+         //printf("inval data cache %08X\n", val);
+         return;
+@@ -649,11 +702,12 @@ void ARMv5::CP15Write(u32 id, u32 val)
+         return;
+ 
+     case 0xF00:
+-        //printf("cache debug index register %08X\n", val);
++        CacheDebugIndex = val;
+         return;
+ 
+     case 0xF10:
+-        //printf("cache debug instruction tag %08X\n", val);
++        ICacheTags[((CacheDebugIndex >> 5) & 63) * 4 + (CacheDebugIndex >> 30)] =
++            (val & 0x10) ? (val & ~0x7FFu) : 1;
+         return;
+ 
+     case 0xF20:
+@@ -661,7 +715,8 @@ void ARMv5::CP15Write(u32 id, u32 val)
+         return;
+ 
+     case 0xF30:
+-        //printf("cache debug instruction cache %08X\n", val);
++        *(u32*)&ICache[((((CacheDebugIndex >> 5) & 63) * 4 + (CacheDebugIndex >> 30)) << 5)
++            + (CacheDebugIndex & 28)] = val;
+         return;
+ 
+     case 0xF40:
+@@ -761,6 +816,18 @@ u32 ARMv5::CP15Read(u32 id) const
+         return PU_Region[(id >> 4) & 0xF];
+ 
+ 
++    case 0x901:
++        return ICacheLockdown;
++    case 0xF00:
++        return CacheDebugIndex;
++    case 0xF10:
++    {
++        u32 tag = ICacheTags[((CacheDebugIndex >> 5) & 63) * 4 + (CacheDebugIndex >> 30)];
++        return tag == 1 ? 0 : tag | 0x10;
++    }
++    case 0xF30:
++        return *(const u32*)&ICache[((((CacheDebugIndex >> 5) & 63) * 4 + (CacheDebugIndex >> 30)) << 5)
++            + (CacheDebugIndex & 28)];
+     case 0x910:
+         return DTCMSetting;
+     case 0x911:
+@@ -792,12 +859,31 @@ u32 ARMv5::CodeRead32(u32 addr, bool branch)
+         }
+     }*/
+ 
++    if (!(PU_Map[addr >> 12] & 0x04))
++    {
++        CodeCycles = 1;
++        return 0; // Execute/JumpTo raises the deferred prefetch abort.
++    }
+     if (addr < ITCMSize)
+     {
+         CodeCycles = 1;
+         return *(u32*)&ITCM[addr & (ITCMPhysicalSize - 1)];
+     }
+ 
++    // Model explicitly loaded/retagged lines in locked segments. Leave the
++    // existing timing/fast-memory approximation unchanged for ordinary code.
++    if ((CP15Control & (1 << 12)) && (PU_Map[addr >> 12] & 0x40))
++    {
++        u32 set = ((addr >> 5) & 63) * 4;
++        for (u32 way = 0; way < (ICacheLockdown & 3); ++way)
++        {
++            if (ICacheTags[set + way] == (addr & ~0x7FFu))
++            {
++                CodeCycles = 1;
++                return *(u32*)&ICache[((set + way) << 5) + (addr & 28)];
++            }
++        }
++    }
+     CodeCycles = RegionCodeCycles;
+     if (CodeCycles == 0xFF) // cached memory. hax
+     {
+@@ -902,6 +988,12 @@ void ARMv5::DataRead32(u32 addr, u32* val)
  
  void ARMv5::DataRead32S(u32 addr, u32* val)
  {
@@ -559,7 +858,7 @@ index 9fa0281b..f030a536 100644
      addr &= ~3;
  
      if (addr < ITCMSize)
-@@ -1011,6 +1017,12 @@ void ARMv5::DataWrite32(u32 addr, u32 val)
+@@ -1011,6 +1103,12 @@ void ARMv5::DataWrite32(u32 addr, u32 val)
  
  void ARMv5::DataWrite32S(u32 addr, u32 val)
  {
@@ -572,3 +871,15 @@ index 9fa0281b..f030a536 100644
      addr &= ~3;
  
      if (addr < ITCMSize)
+diff --git a/src/Savestate.h b/src/Savestate.h
+index 776785f3..60093a93 100644
+--- a/src/Savestate.h
++++ b/src/Savestate.h
+@@ -52,6 +52,7 @@ public:
+     u32 CurSection;
+ 
+     void Section(const char* magic);
++    bool HasSection(const char* magic) const { return FindSection(magic) != NO_SECTION; }
+ 
+     void Var8(u8* var)
+     {

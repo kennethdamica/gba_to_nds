@@ -6,17 +6,16 @@ import json
 from pathlib import Path
 import sys
 import zipfile
-from game_profiles import FUSION, ALTTP
+from game_profiles import FUSION, PROFILES
 from package_fusion import DEFAULT_RUNTIME, build, inspect_package
 
-VERSION = '0.3.0'
-PROFILES = {p.key: p for p in (FUSION, ALTTP)}
+VERSION = '0.4.0'
 
 
 def runtime_directory(profile=FUSION):
     if getattr(sys, 'frozen', False):
         return Path(sys._MEIPASS) / 'runtime' / profile.key
-    return DEFAULT_RUNTIME if profile == FUSION else DEFAULT_RUNTIME.parent / 'alttp-package-runtime'
+    return DEFAULT_RUNTIME if profile == FUSION else DEFAULT_RUNTIME.parent / (profile.key+'-package-runtime')
 
 
 def main(argv=None):
@@ -27,13 +26,13 @@ def main(argv=None):
         if hasattr(stream, 'reconfigure'):
             stream.reconfigure(errors='backslashreplace')
     parser = argparse.ArgumentParser(
-        prog='gba-ds-pack', description='Create a DS package for Metroid Fusion or Zelda ALttP from your ROM and GBA BIOS.',
+        prog='gba-ds-pack', description='Create a DS package for Metroid Fusion, Zelda ALttP, or Pokemon Emerald from your ROM and GBA BIOS.',
         epilog='Example: gba-ds-pack "Metroid Fusion (USA).gba" --bios bios.bin -o Fusion.nds\n'
                'Works offline. No ROM or BIOS is included. Existing files are never overwritten.',
         formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument('rom', nargs='?', type=Path, help='supported US .gba file (game detected by SHA-1)')
     parser.add_argument('--bios', type=Path, help='your GBA BIOS (.bin or ZIP containing one 16 KiB BIOS)')
-    parser.add_argument('-o', '--output', type=Path, help='destination .nds (default: Fusion.nds or Zelda.nds in the current folder)')
+    parser.add_argument('-o', '--output', type=Path, help='destination .nds (default: the detected game name in the current folder)')
     parser.add_argument('--game', choices=tuple(PROFILES), help='choose the adapter; required for experimental ROMs')
     parser.add_argument('--allow-unsupported-rom', action='store_true', help='allow an unverified ROM variant after compatibility checks (requires --game)')
     parser.add_argument('--manifest', action='store_true', help='also save a companion build report (.manifest.json)')
@@ -48,7 +47,7 @@ def main(argv=None):
     elif not args.rom or not args.bios:
         parser.error('Supply a ROM and --bios. Run gba-ds-pack --help for an example.')
     if args.allow_unsupported_rom and not args.game:
-        parser.error('--allow-unsupported-rom requires --game fusion or --game alttp')
+        parser.error('--allow-unsupported-rom requires --game: '+', '.join(PROFILES))
     try:
         if args.list_games:
             games = [dict(game=p.key, name=p.title, sha1=p.rom_sha1) for p in PROFILES.values()]
@@ -59,13 +58,13 @@ def main(argv=None):
             verb, output = 'Verified', args.inspect.absolute()
         else:
             rom = args.rom.expanduser()
-            if not rom.is_file() or rom.stat().st_size != 8 * 1024 * 1024:
-                raise ValueError('ROM must be an 8 MiB .gba file')
+            if not rom.is_file() or rom.stat().st_size not in {p.rom_bytes for p in PROFILES.values()}:
+                raise ValueError('ROM must be a supported 8 or 16 MiB .gba file')
             actual = hashlib.sha1(rom.read_bytes()).hexdigest()
             detected = next((p for p in PROFILES.values() if p.rom_sha1 == actual), None)
             profile = PROFILES[args.game] if args.game else detected
             if profile is None:
-                raise ValueError('Unknown ROM SHA-1: '+actual+'. Use --game fusion or --game alttp with --allow-unsupported-rom for an experimental variant.')
+                raise ValueError('Unknown ROM SHA-1: '+actual+'. Choose --game with --allow-unsupported-rom for an experimental variant.')
             if detected is not None and detected != profile:
                 raise ValueError('--game does not match the supplied ROM')
             output = (args.output or Path(profile.filename)).expanduser().absolute()

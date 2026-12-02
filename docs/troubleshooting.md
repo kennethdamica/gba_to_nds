@@ -89,6 +89,15 @@ fails. [Developer setup](development.md) explains how to build the patched core.
 Also use the locked diagnostic runtime: the separate non-diagnostic template
 has its own known execution stall.
 
+## Closing the lid does not sleep
+
+Regenerate the NDS with a build that includes shared lid sleep, then replace the
+old NDS on the flashcart. Keep the `_fusion` and `_alttp` folders. Updating only
+the desktop packager does not change an NDS already on the SD card. During first
+extraction or startup, closing the lid defers sleep until the game runtime is
+ready. Physical DS Lite and 3DS acceptance for this feature is still pending;
+report the console, launcher and whether audio/backlights stop or resume.
+
 ## Where is my save?
 
 The console writes a separate file:

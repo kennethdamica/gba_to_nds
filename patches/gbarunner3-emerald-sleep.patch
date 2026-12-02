@@ -1,0 +1,69 @@
+--- a/code/core/arm9/source/LidSleep.cpp
++++ b/code/core/arm9/source/LidSleep.cpp
+@@ -2,6 +2,7 @@
+ #include "LidSleep.h"
+ #include "cp15.h"
+ #include "Save/Save.h"
++#include "Fat/FsIpc.h"
+ #include "Application/DisplayAudio.h"
+ 
+ extern "C" {
+@@ -33,6 +34,9 @@
+     asm volatile("mrs %0, spsr" : "=r"(interrupted));
+     if ((interrupted & 0x1F) != 0x10) return;
+ 
++    // Guest execution can overlap an asynchronous cartridge transaction.
++    // Finish it before touching the save file or acknowledging sleep.
++    fs_waitForCompletionOfCurrentTransaction(false);
+     dc_invalidateLine(&gGbaSaveShared);
+     if (gGbaSaveShared.saveDataSize && gGbaSaveShared.saveState != GBA_SAVE_STATE_CLEAN)
+     {
+@@ -41,14 +45,20 @@
+     }
+     // Also commit buffered flash/EEPROM writes. No save is created by sleeping.
+     f_sync(&gSaveFile);
++
++    // A sound refill can itself page ROM data from the cartridge. Service it
++    // BEFORE publishing PARKED, then drain all storage work. ARM7's main thread
++    // can preempt its lower-priority filesystem worker to enter BIOS sleep.
++    // Publishing first lets that happen halfway through a flashcart command.
++    displayServiceAudio();
++    fs_waitForCompletionOfCurrentTransaction(false);
+     gLidSleep.state = LID_PARKED;
+     publish();
+     do
+     {
+-        // ARM7 may need one more VBlank to see the acknowledgement. Keep its
+-        // FIFO fed during this short handshake. BIOS sleep stops both CPUs and
+-        // hardware clocks, preserving channel positions and timer counters.
+-        displayServiceAudio();
++        // PARKED is a strict no-I/O promise. In particular, do not refill sound
++        // here: ARM7 may already have disabled IRQs or suspended its FS worker.
++        // Leave new refill requests pending until ARM7 restores normal service.
+         dc_invalidateLine(&gLidSleep);
+     } while (gLidSleep.state != LID_AWAKE);
+ }
+--- a/code/core/arm7/source/LidSleep.cpp
++++ b/code/core/arm7/source/LidSleep.cpp
+@@ -1,5 +1,6 @@
+ #include "common.h"
+ #include <libtwl/rtos/rtosIrq.h>
++#include <libtwl/ipc/ipcSync.h>
+ #include <libtwl/sio/sio.h>
+ #include <libtwl/spi/spiPmic.h>
+ #include "LidSleep.h"
+@@ -39,6 +40,14 @@
+     // Main-thread entry means touch SPI is idle. Disabling CPU IRQs also
+     // prevents SPI services and the audio mixer from preempting this sequence.
+     u32 irq = rtos_disableIrqs();
++    // Do not suspend a flashcart command, even if a future ARM9 path violates
++    // the PARKED contract. Yield normally so the filesystem worker can finish.
++    u32 sync = REG_IPCSYNC;
++    if (((sync >> IPCSYNC_LOCAL_DATA_SHIFT) & 15) != (sync & IPCSYNC_REMOTE_DATA_MASK))
++    {
++        rtos_restoreIrqs(irq);
++        return;
++    }
+     u32 ie = REG_IE;
+     REG_IE = RTOS_IRQ_PMIC; // lid-open interrupt, the DS sleep wake source
+     REG_IF = RTOS_IRQ_PMIC;

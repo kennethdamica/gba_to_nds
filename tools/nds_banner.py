@@ -8,6 +8,7 @@ import struct
 TITLES = {
     'fusion': 'Metroid Fusion\nDS',
     'alttp': 'The Legend of Zelda\nA Link to the Past\nDS',
+    'emerald': 'Pokemon Emerald\nDS',
 }
 # Original, code-drawn artwork; no extracted game graphics.
 PALETTE = (
@@ -56,6 +57,18 @@ def icon_pixels(game):
         rect(11,12,9,1,13)
         rect(14,18,4,5,10);rect(15,18,2,4,8)
         rect(8,18,3,3,6);rect(21,18,3,3,6)
+    elif game=='emerald':
+        # Original emerald gem above a small red-and-white capture ball.
+        polygon(((10,4),(22,4),(27,11),(16,23),(5,11)),1)
+        polygon(((11,5),(21,5),(25,11),(16,20),(7,11)),12)
+        polygon(((11,5),(16,5),(13,11),(7,11)),13)
+        polygon(((16,5),(21,5),(25,11),(19,11)),11)
+        polygon(((13,11),(19,11),(16,20)),13)
+        polygon(((7,11),(13,11),(16,20)),11)
+        polygon(((11,21),(21,21),(24,24),(24,27),(21,30),(11,30),(8,27),(8,24)),1)
+        rect(11,22,10,3,9); rect(10,24,12,1,10)
+        rect(10,26,12,2,14); rect(12,28,8,1,15)
+        rect(14,23,4,5,1);rect(15,24,2,3,15)
     else:
         # Diagonal silver blade behind the three golden triangles.
         polygon(((25,3),(29,3),(29,7),(11,25),(7,21)),1)

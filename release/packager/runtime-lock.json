@@ -1,26 +1,39 @@
 {
-  "name": "GBA DS V0.2 Beta: Zelda map ownership, map timing and restart fixes",
+  "name": "GBA DS v0.4.0 preview: Emerald, lid sleep and DS Lite battle transition",
   "games": {
     "fusion": {
       "package_abi": 2,
-      "template_sha256": "1960c738df18784daa97045bfa7bb0c8a45217eca916f9bdc44cc86df727119f",
-      "reference_package_sha256": "260fad05c9070491ba1b87e6a5ca98d82c1e9e1e80ee118e5653c519ffecf591",
+      "template_sha256": "aa4a4f20f3c5b8dbf1c11f5e5cb82fc673d4589f12bbc56d9413154713cfaf32",
+      "reference_package_sha256": "606b7dca38b140ba397b6ff182098819f904fa398eb5f02d2d0670c771d4bcf4",
       "source_runtime": "artifacts/hardware-runtime",
       "evidence": [
-        "artifacts/fusion-v02-beta/validation.json",
-        "artifacts/fusion-v02-beta/startup-test/result.json",
-        "artifacts/unified-packager-validation/fusion-test/result.json"
+        "artifacts/lid-sleep-itcm/fusion-final/result.json",
+        "artifacts/lid-sleep-itcm/dirty-save-verified/validation.json",
+        "artifacts/lid-sleep-itcm/clean-build-validation.json"
       ]
     },
     "alttp": {
       "package_abi": 2,
-      "template_sha256": "fee91a728571f2399600a9805976b597af695ad23748a023167e0b1f7d886067",
-      "reference_package_sha256": "141a44dfe103e21465c833cac72a37edb5d0d86079d194aea45fc43574c3c3dc",
+      "template_sha256": "cb644f810cf2307aa13378f2f336abd9d1412ecec8d7c941b1e9c4f09856b146",
+      "reference_package_sha256": "b923524d960dfc9908ec3d3291c2a0ac3fed985038ef2dc2889ecffb7e941718",
       "source_runtime": "artifacts/alttp-package-runtime",
       "evidence": [
-        "artifacts/zelda-no-map-regression/result.json",
-        "artifacts/zelda-no-map-ownership-verified/validation.json",
-        "artifacts/zelda-no-map-quit-regression/result.json"
+        "artifacts/lid-sleep-itcm/zelda-verified/result.json",
+        "artifacts/lid-sleep-itcm/zelda-quit/result.json",
+        "artifacts/lid-sleep-itcm/clean-build-validation.json"
+      ]
+    },
+    "emerald": {
+      "package_abi": 2,
+      "template_sha256": "a350d0423adc0d784fa7f2a845070f999f77a784e9772fad82dbfd2a2219687c",
+      "reference_package_sha256": "0b708bf22d091ef6f54a41ccf7789a5323649e29ea0fdc2edce97cf7596e3934",
+      "source_runtime": "artifacts/emerald-package-runtime",
+      "evidence": [
+        "artifacts/emerald-battle-hblank/accepted-walk/result.json",
+        "artifacts/emerald-battle-hblank/accepted-walk-sleep/result.json",
+        "artifacts/emerald-battle-hblank/final-intro-sleep/result.json",
+        "artifacts/emerald-battle-hblank/final-gameplay/result.json",
+        "artifacts/emerald-battle-hblank/clean-reproduction.json"
       ]
     }
   }

@@ -63,11 +63,11 @@ runtime changes, complete local gameplay/save tests before updating its lock;
 do not bypass the lock to make CI green.
 
 Commit/push those changes and wait for **Build packagers** to pass on `main`.
-Then tag that tested commit, using the exact CLI version (example: `0.3.0`):
+Then tag that tested commit, using the exact CLI version (example: `0.4.0`):
 
 ```sh
-git tag v0.3.0
-git push origin v0.3.0
+git tag v0.4.0
+git push origin v0.4.0
 ```
 
 The tag workflow rebuilds and retests before publishing. Tag and CLI version

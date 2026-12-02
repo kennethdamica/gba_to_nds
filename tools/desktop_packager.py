@@ -6,12 +6,12 @@ from pathlib import Path
 import zipfile
 
 from fusion_pack import PROFILES, runtime_directory
-from fusion_profile import ROM_BYTES
 from package_fusion import build, read_bios
 
 GAME_NAMES = {
     'fusion': 'Metroid Fusion',
     'alttp': 'The Legend of Zelda: A Link to the Past',
+    'emerald': 'Pokemon Emerald',
 }
 
 
@@ -27,14 +27,14 @@ def validate_game(path):
         raise InputError('Extract your game ZIP first, then choose the .gba file inside.')
     if not path.is_file():
         raise InputError('This game file cannot be found. Choose it again.')
-    if path.stat().st_size != ROM_BYTES:
-        raise InputError('This is not a supported game file. Choose an original USA .gba file (8 MiB).')
+    if path.stat().st_size not in {p.rom_bytes for p in PROFILES.values()}:
+        raise InputError('This is not a supported game file. Choose an original USA .gba file (8 or 16 MiB).')
     digest = hashlib.sha1(path.read_bytes()).hexdigest()
     profile = next((p for p in PROFILES.values() if p.rom_sha1 == digest), None)
     if profile is None:
         raise InputError(
-            'This version is not supported. Use the original USA version of Metroid Fusion '
-            'or A Link to the Past & Four Swords (revision 0). Modified games are not supported in this app.',
+            'This version is not supported. Use the original USA version of Metroid Fusion'
+            ', A Link to the Past & Four Swords, or Pokemon Emerald (revision 0). Modified games are not supported in this app.',
             'Selected game SHA-1: ' + digest)
     return profile
 

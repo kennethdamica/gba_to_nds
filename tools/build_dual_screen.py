@@ -20,7 +20,7 @@ def main():
     parser.add_argument('--audio-baseline',action='store_true',help='Separate diagnostic control with audio checkpoints and redraw caching disabled')
     parser.add_argument('--audio-counters', action='store_true', help='Experimental ARM7 FIFO counters; diagnostic builds only')
     parser.add_argument('--clean', action='store_true')
-    parser.add_argument('--game', choices=('fusion', 'alttp'), default='fusion')
+    parser.add_argument('--game', choices=('fusion', 'alttp', 'emerald'), default='fusion')
     parser.add_argument('--package-template', action='store_true', help='Build the bootstrap extractor and explicit path handoff')
     parser.add_argument('--hardware-diagnostics', action='store_true', help='Build a separate packaged runtime with visible startup stages')
     args = parser.parse_args()
@@ -28,7 +28,7 @@ def main():
         parser.error('Experimental FIFO counters are validated for Zelda only; they disrupt Fusion startup')
     if args.hardware_diagnostics:
         args.package_template = True
-    if args.game == 'alttp' and args.hardware_diagnostics:
+    if args.game != 'fusion' and args.hardware_diagnostics:
         parser.error('The hardware diagnostic overlay is Fusion-specific')
     original = ROOT / 'vendor/GBARunner3'
     source = ROOT / ('.tools/gbarunner3-package' if args.package_template else '.tools/gbarunner3-dual')
@@ -39,6 +39,9 @@ def main():
     if args.game == 'alttp':
         source = ROOT / ('.tools/gbarunner3-alttp-package' if args.package_template else '.tools/gbarunner3-alttp')
         dest = ROOT / ('artifacts/alttp-package-runtime' if args.package_template else 'artifacts/alttp-runtime')
+    if args.game == 'emerald':
+        source = ROOT / ('.tools/gbarunner3-emerald-package' if args.package_template else '.tools/gbarunner3-emerald')
+        dest = ROOT / ('artifacts/emerald-package-runtime' if args.package_template else 'artifacts/emerald-runtime')
     if args.audio_baseline:
         source=source.with_name(source.name+'-audio-baseline')
         dest=dest.with_name(dest.name+'-audio-baseline')
@@ -61,7 +64,7 @@ def main():
                 copy_changed(path, target)
     patch = ROOT / 'patches/gbarunner3-dual-screen.patch'
     subprocess.run(['git', 'apply', '--unsafe-paths', str(patch)], cwd=source, check=True)
-    overlay = ROOT / ('runtime/alttp' if args.game == 'alttp' else 'runtime/dual_screen')
+    overlay = ROOT / ('runtime/'+args.game if args.game != 'fusion' else 'runtime/dual_screen')
     for old in (source / 'code/core/arm9/source/Application').glob('FusionScreen*.cpp'):
         if not (overlay / old.name).exists():
             old.unlink()
@@ -73,6 +76,10 @@ def main():
     for path in display_sources:
         copy_changed(path,source/'code/core/arm9/source/Application'/path.name)
     inputs += display_sources
+    if args.game == 'emerald':
+        memory_patch = ROOT/'patches/gbarunner3-emerald-memory.patch'
+        subprocess.run(['git', 'apply', '--unidiff-zero', str(memory_patch)], cwd=source, check=True)
+        inputs.append(memory_patch)
     if args.audio_counters:
         audio_patch=ROOT/'patches/gbarunner3-audio-counters.patch'
         subprocess.run(['git','apply',str(audio_patch)],cwd=source,check=True)
@@ -111,19 +118,27 @@ def main():
         bootstrap = source / 'code/bootstrap/arm9/source'
         for path in package_sources:
             copy_changed(path, bootstrap / path.name)
-        if args.game == 'alttp':
-            from game_profiles import ALTTP, FUSION
+        if args.game != 'fusion':
+            from game_profiles import PROFILES, FUSION
+            profile = PROFILES[args.game]
+            short = 'Zelda' if args.game == 'alttp' else 'Emerald'
             # Same extractor ABI and verified first-run behavior, separate identity.
             target = bootstrap / 'Package.cpp'
             code = target.read_text()
-            for old, new in ((FUSION.rom_sha1, ALTTP.rom_sha1),
-                             (FUSION.magic.decode(), ALTTP.magic.decode()),
-                             ('_fusion', ALTTP.directory), ('Fusion.nds', ALTTP.filename),
-                             ('FUSION DS PACKAGE', 'ZELDA DS PACKAGE'),
-                             ('Starting Fusion', 'Starting Zelda')):
+            for old, new in ((FUSION.rom_sha1, profile.rom_sha1),
+                             (FUSION.magic.decode(), profile.magic.decode()),
+                             ('_fusion', profile.directory), ('Fusion.nds', profile.filename),
+                             ('FUSION DS PACKAGE', short.upper()+' DS PACKAGE'),
+                             ('Starting Fusion', 'Starting '+short)):
                 if old not in code:
                     raise RuntimeError(f'Extractor profile substitution missing: {old}')
                 code = code.replace(old, new)
+            code = code.replace('8388608,16384,3', f'{profile.rom_bytes},16384,{len(profile.config)}')
+            if profile.rom_bytes != FUSION.rom_bytes:
+                free_mib = (profile.rom_bytes + 1024*1024 - 1)//(1024*1024) + 1
+                code = code.replace('9 MiB', f'{free_mib} MiB')
+            if profile.config != FUSION.config:
+                code = code.replace(hashlib.sha1(FUSION.config).hexdigest(), hashlib.sha1(profile.config).hexdigest())
             target.write_text(code)
             inputs.append(ROOT / 'tools/game_profiles.py')
         for name in ('ff.c', 'ff.h', 'ffconf.h', 'ffunicode.c', 'ffsystem.c', 'diskio.h'):
@@ -136,6 +151,35 @@ def main():
         with screen.open('a') as stream:
             stream.write('\n' + trace.read_text())
         inputs += [diagnostic_patch, trace]
+    # Shared platform support is installed for every game, including runtimes
+    # whose bottom-screen adapter does not recognize the selected ROM.
+    sleep_patch = ROOT / 'patches/gbarunner3-lid-sleep.patch'
+    subprocess.run(['git', 'apply', '--unidiff-zero', str(sleep_patch)], cwd=source, check=True)
+    inputs.append(sleep_patch)
+    sleep_root = ROOT / 'runtime/sleep'
+    copy_changed(sleep_root / 'LidSleep.h', source / 'code/core/common/LidSleep.h')
+    inputs.append(sleep_root / 'LidSleep.h')
+    for cpu in ('arm7', 'arm9'):
+        for path in sorted((sleep_root / cpu).glob('*')):
+            copy_changed(path, source / f'code/core/{cpu}/source' / path.name)
+            inputs.append(path)
+    if args.game == 'emerald':
+        # Emerald's intro sleep fix is validated with its high-code runtime.
+        # Keep the already-tested Fusion/Zelda runtime binaries unchanged.
+        intro_sleep_patch = ROOT/'patches/gbarunner3-emerald-sleep.patch'
+        subprocess.run(['git', 'apply', str(intro_sleep_patch)], cwd=source, check=True)
+        inputs.append(intro_sleep_patch)
+        # Upstream's cache-hicode branch supports Emerald's code above 2 MiB.
+        # Applied last so existing Fusion/Zelda runtime patches stay unchanged.
+        hicode_patch = ROOT/'patches/gbarunner3-emerald-hicode.patch'
+        # These files are introduced by the patch, not the pinned checkout.
+        for name in ('HiCodeCacheMappingDefs.h', 'HiCodeCacheMappingC.c'):
+            (source/'code/core/arm9/source/MemoryEmulator'/name).unlink(missing_ok=True)
+        subprocess.run(['git', 'apply', '--unsafe-paths', str(hicode_patch)], cwd=source, check=True)
+        inputs.append(hicode_patch)
+        battle_patch = ROOT/'patches/gbarunner3-emerald-battle-hblank.patch'
+        subprocess.run(['git', 'apply', str(battle_patch)], cwd=source, check=True)
+        inputs.append(battle_patch)
     dest.mkdir(parents=True, exist_ok=True)
     command = ['docker', 'run', '--rm', '--platform', 'linux/amd64', '--network', 'none',
                '--mount', f'type=bind,source={source},target=/src', '--workdir', '/src', IMAGE,
@@ -150,6 +194,8 @@ def main():
     binary = package / ('FusionTemplate.nds' if args.package_template else 'FusionDual.nds')
     if args.game == 'alttp':
         binary = package / ('ZeldaTemplate.nds' if args.package_template else 'ZeldaInventory.nds')
+    if args.game == 'emerald':
+        binary = package / ('EmeraldTemplate.nds' if args.package_template else 'EmeraldMap.nds')
     shutil.copy2(source / 'code/bootstrap/GBARunner3.nds', binary)
     shutil.copytree(original / 'configs', package / '_gba/configs', dirs_exist_ok=True)
     debug = dest / 'debug'

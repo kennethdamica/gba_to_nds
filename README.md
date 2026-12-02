@@ -5,6 +5,9 @@ its live exploration map on the bottom screen. A desktop app combines
 your own GBA ROM and BIOS with an enhanced GBARunner3 runtime to create one
 `Fusion.nds` file. Zelda: A Link to the Past is also supported, with a live
 touch inventory and world/dungeon maps on the bottom screen in `Zelda.nds`.
+Version 0.4.0 also supports **Pokemon Emerald** in `Emerald.nds`, with the
+original Hoenn region-map artwork and a live trainer marker. See the
+[Emerald adapter notes](docs/emerald.md) for scope and test status.
 
 The map follows Samus across Main Deck and all six sectors. Gold highlights the
 current room; white marks Samus. Gameplay is centered at the original 240×160
@@ -22,14 +25,15 @@ Download the ZIP for your operating system from
 extract it first. Desktop builds contain **GBA DS.exe** (Windows x64) or
 **GBA DS.app** (Apple Silicon Mac). Older CLI-only downloads do not contain the
 desktop app. No terminal, Python, Docker, Wine, compiler, or emulator is needed
-to use the desktop app. Both games are supported in the same window.
+to use the desktop app. Supported games share the same window; older downloads
+may not include the newest adapter. Run `--list-games` to check a build.
 
 1. Double-click **GBA DS.exe** or **GBA DS.app**.
 2. Click **Choose file…** under **Choose your game**, and select your `.gba` file.
    The app identifies the game and checks that its version is supported.
 3. Choose your **GBA BIOS** file (or its ZIP). The app checks it automatically.
 4. Click **Create DS file…**, choose a destination, and save. The suggested name
-   is `Fusion.nds` or `Zelda.nds`. Existing files are kept; choose another name
+   is `Fusion.nds`, `Zelda.nds`, or `Emerald.nds`. Existing files are kept; choose another name
    or folder if a package already exists there.
 5. Click **Open containing folder**, then follow the console steps below.
 
@@ -44,6 +48,8 @@ You provide:
   `ca33f4348c2c05dd330d37b97e2c5a69531dfe87`.
 - Or **A Link to the Past & Four Swords (USA), revision 0**, 8 MiB; ROM SHA-1
   `a272055abbbf6c26b0cd54c87395d01699589161` (ALttP adventure).
+- Or **Pokemon Emerald (USA, Europe), revision 0**, 16 MiB; ROM SHA-1
+  `f3ae088181bf583e55daf962a92bb46f4f1d07b7`.
 - The original **16 KiB GBA BIOS**, as `bios.bin` or a ZIP containing that file.
 
 ### Optional command-line interface
@@ -64,9 +70,9 @@ macOS Terminal:
 ```
 
 The game is detected automatically. `-o` selects a destination; it defaults to
-`Fusion.nds` or `Zelda.nds` in the current directory. Existing output files are
+`Fusion.nds`, `Zelda.nds`, or `Emerald.nds` in the current directory. Existing output files are
 refused and inputs are left unchanged. Unknown hashes are rejected by default.
-To try a variant, use `--game fusion` or `--game alttp` together with
+To try a variant, use `--game fusion`, `--game alttp`, or `--game emerald` together with
 `--allow-unsupported-rom`. Compatibility checks still apply; passing them does
 not guarantee a modified ROM works. Each ROM hash gets a separate save folder.
 
@@ -76,25 +82,34 @@ build provenance and validation.
 
 ## Run on your console
 
-1. Copy the generated file to the flashcart SD root as **`Fusion.nds`** or **`Zelda.nds`**.
-2. Keep any existing **`_fusion`** and **`_alttp`** folders and saves. Leave about **9 MiB** free
-   beyond the NDS file for extraction.
+1. Copy the generated file to the flashcart SD root as **`Fusion.nds`**, **`Zelda.nds`**, or **`Emerald.nds`**.
+2. Keep any existing **`_fusion`**, **`_alttp`**, and **`_emerald`** folders and saves.
+   Leave about **9 MiB** free beyond the NDS file for extraction, or **17 MiB** for Emerald.
 3. Launch through a compatible DLDI flashcart launcher. First launch extracts
    the bundled data; subsequent launches verify and reuse it.
 
 Saves are separate files on the SD card, so replacing the NDS does not replace
-your save. The current runtime identifies itself as **Hardware Test 5** during
+your save. The Fusion runtime identifies itself as **Hardware Test 5** during
 startup. See [troubleshooting](docs/troubleshooting.md) for boot and save details.
+
+Version 0.4.0 includes shared **lid sleep**: close the lid to suspend gameplay and
+audio, then open it to resume. Sleep waits until extraction/runtime startup and
+active storage work have finished. Existing NDS files must be regenerated to
+get this feature; keep their save folders. Emulator checks cover Fusion, Zelda, and Emerald;
+Emerald gameplay, in-game sleep, and the random-encounter transition fix have
+been reported working on DS Lite with DSpico. Broader console coverage and
+intro-sleep confirmation remain separate checks.
 
 ## Compatibility and testing
 
 | Component | Current evidence |
 | --- | --- |
 | 3DS with DSpico, DSi mode | Boot fix and subsequent display/map changes reported working on the maintainer's console |
-| Original DS / DS Lite | Intended flashcart targets; physical acceptance testing remains open |
+| Original DS / DS Lite | DS Lite gameplay reported working; original DS remains unverified |
 | Apple Silicon macOS packager | Native executable tested on macOS 14.4 |
 | Windows x64 packager | Both-game local checks under Wine; CI tests the ROM-free CLI natively on Windows |
-| Patched melonDS on macOS | Gameplay, maps, package extraction, repeat launch and save checks pass |
+| Patched melonDS on macOS | Gameplay, maps, package extraction, repeat launch, saves, and lid sleep tested; Emerald needs the current cache/prefetch patch |
+| Pokemon Emerald on physical consoles | DS Lite gameplay and in-game sleep reported working; revised Birch-intro sleep needs a hardware retest |
 | Stock melonDS | The tested stock build fails this runtime path; use the project's patched core |
 
 Sector tests use controlled emulator warps after gameplay begins. They do not
