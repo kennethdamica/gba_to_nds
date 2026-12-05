@@ -26,13 +26,17 @@ Room extents derive from clipdata dimensions (15 blocks per map column, 10 per r
 
 Engine A renders the GBA scene into a capture in VRAM D. The top screen displays
 VRAM C, containing the previous captured frame cropped to 240×160 and centered
-at (8,16). All surrounding pixels remain black. This preserves GBA windows,
+at (8,16) in DS mode. DSi-mode launches, including 3DS/DSpico, instead enlarge
+that capture by 16/15 to 256×171 at (0,10); the height rounds to the nearest
+whole pixel. All surrounding pixels remain black. This preserves GBA windows,
 sprites, affine transforms and blending without borrowing guest graphics
 resources, and adds one frame of presentation latency. It fixes the exposed
 right/bottom graphics from the earlier direct-display implementation.
 
 During VBlank, an ARM block-transfer loop copies 160 rows of 120 words from D
-to C. It uses no DMA channel. Engine A's display-register translation retains
+to C. In DSi mode a shared ARM nearest-neighbor scaler copies the same source
+pixels, servicing sound requests every eight output rows. Neither path uses a
+DMA channel. Engine A's display-register translation retains
 VRAM-display mode across guest mode changes; its rendering/capture continues
 normally. This follows the [DS capture/display separation documented in GBATEK](https://mgba-emu.github.io/gbatek/#ds-video-capture-and-main-memory-display-mode).
 

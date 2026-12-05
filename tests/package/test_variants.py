@@ -9,7 +9,7 @@ import unittest
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / 'tools'))
-from game_profiles import FUSION, ALTTP, EMERALD
+from game_profiles import FUSION, ALTTP, EMERALD, ZEROMISSION, COTM, HOD, AOS
 from package_fusion import build, inspect_package
 from rom_compatibility import validate_rom
 
@@ -20,6 +20,10 @@ class VariantTests(unittest.TestCase):
             (FUSION, 'Metroid Fusion (USA).gba', 'hardware-runtime'),
             (ALTTP, 'Legend of Zelda, The - A Link to the Past & Four Swords (USA).gba', 'alttp-package-runtime'),
             (EMERALD, 'Pokemon - Emerald Version (USA, Europe).gba', 'emerald-package-runtime'),
+            (ZEROMISSION, 'Metroid - Zero Mission (USA).gba', 'zeromission-package-runtime'),
+            (COTM, 'Castlevania - Circle of the Moon (USA).gba', 'cotm-package-runtime'),
+            (HOD, 'Castlevania - Harmony of Dissonance (USA).gba', 'hod-package-runtime'),
+            (AOS, 'Castlevania - Aria of Sorrow (USA).gba', 'aos-package-runtime'),
         ):
             with self.subTest(game=profile.key), tempfile.TemporaryDirectory() as temp:
                 source = ROOT / filename

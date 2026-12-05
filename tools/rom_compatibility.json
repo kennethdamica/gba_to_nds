@@ -64,5 +64,79 @@
       "name": "Hoenn map artwork, names and section geometry",
       "sha256": "c21e6c3323c027324bf199011318f7525a9091c790050b9593118173aa45af06"
     }
+  ],
+  "zeromission": [
+    {
+      "start": 0,
+      "end": 160,
+      "name": "boot header",
+      "sha256": "c4f82b8e0e11352ced18d749f5b44a318e7ad0036230b8828778aba6b5043d1b"
+    },
+    {
+      "start": 192,
+      "end": 589824,
+      "name": "engine code and memory layout",
+      "sha256": "4b9792d0e64563b75ce035f1f47a50ca864722dbf897837e17c13ad80013bf27"
+    },
+    {
+      "start": 4251844,
+      "end": 4264960,
+      "name": "map artwork and area-link graphics",
+      "sha256": "f2fe221b97133847f53004e1d07289ab938e82a1887bdf23a575a84e619456de"
+    }
+  ],
+  "cotm": [
+    {
+      "name": "Castlevania runtime code and state layout",
+      "start": 192,
+      "end": 1048576,
+      "sha256": "2a0ec9e6e62a1c0ae9f6797d1267ff882dc4eccf1075d7ab9a625c1ad0562a2f"
+    },
+    {
+      "name": "boot header",
+      "start": 0,
+      "end": 160,
+      "sha256": "c4f82b8e0e11352ced18d749f5b44a318e7ad0036230b8828778aba6b5043d1b"
+    },
+    {
+      "name": "room-origin pointer table",
+      "start": 6744840,
+      "end": 6744900,
+      "sha256": "a78f0bf24418fa15a1a4b7051fcd871db7bd7e32a796e8e539ab08ccf6e41334"
+    }
+  ],
+  "hod": [
+    {
+      "name": "Castlevania runtime code and state layout",
+      "start": 192,
+      "end": 1048576,
+      "sha256": "8aabbf7ffcac82c985f1e92d189d9f5d5a6370565f4ad3afc8f366f30c5c004a"
+    },
+    {
+      "name": "boot header",
+      "start": 0,
+      "end": 160,
+      "sha256": "c4f82b8e0e11352ced18d749f5b44a318e7ad0036230b8828778aba6b5043d1b"
+    }
+  ],
+  "aos": [
+    {
+      "name": "Castlevania runtime code and state layout",
+      "start": 192,
+      "end": 1048576,
+      "sha256": "da9951410a910f08af5c38c9692f576f0398bf7403e19f2c107ab15716096a41"
+    },
+    {
+      "name": "boot header",
+      "start": 0,
+      "end": 160,
+      "sha256": "c4f82b8e0e11352ced18d749f5b44a318e7ad0036230b8828778aba6b5043d1b"
+    },
+    {
+      "name": "castle map metadata and edges",
+      "start": 1140304,
+      "end": 1147824,
+      "sha256": "336424b27cb0201acd555f3869932122a59f1e7a2400fc5bac7b58d23d253145"
+    }
   ]
 }

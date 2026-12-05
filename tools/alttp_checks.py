@@ -6,7 +6,7 @@ from PIL import Image
 CAPTURES = '1000,19000,20010,20034,20040,20080,20104,20140,20240,20304,20320,20380,20540,20604,20620,20800,21060,21140,21400'
 
 
-def verify(root, rom, check):
+def verify(root, rom, check, enlarged=False):
     root=Path(root)
     samples={}
     for frame in (20010,20034,20040,20080,20104,20140,20240,20304,20320,20380,20540,20604,20620,20800,21060,21140):
@@ -40,10 +40,16 @@ def verify(root, rom, check):
         Image.open(root/'bottom-001000.png').convert('RGB').getdata()))
     # The same selected item appears in the game's own pause menu later. Compare
     # its original art with our menu, translated down by the 8px taller tab strip.
-    original=Image.open(root/'top-021140.png').convert('RGB').crop((8,16,248,176))
+    top=Image.open(root/'top-021140.png').convert('RGB')
+    original=top.crop((0,10,256,181) if enlarged else (8,16,248,176))
     native=Image.open(root/'bottom-020540.png').convert('RGB').crop((8,24,248,184))
+    if enlarged:
+        expected=Image.new('RGB',(256,171))
+        expected.putdata([native.getpixel(((x*15+7)//16,(y*15+7)//16))
+                          for y in range(171) for x in range(256)])
+        native=expected
     matching=sum(all(abs(x-y)<=8 for x,y in zip(a,b)) for a,b in zip(original.getdata(),native.getdata()))
-    check('inventory_matches_original_menu_art',matching>=240*160*0.99)
+    check('inventory_matches_original_menu_art',matching>=native.width*native.height*0.99)
     image=Image.open(root/'bottom-020800.png').convert('RGB')
     from alttp_world_checks import world_colors
     colors=world_colors(rom,(root/'ram-020800.bin').read_bytes(),(root/'shared-wram-020800.bin').read_bytes())

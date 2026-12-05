@@ -9,7 +9,7 @@ import zipfile
 from game_profiles import FUSION, PROFILES
 from package_fusion import DEFAULT_RUNTIME, build, inspect_package
 
-VERSION = '0.4.0'
+VERSION = '0.5.0'
 
 
 def runtime_directory(profile=FUSION):
@@ -26,7 +26,7 @@ def main(argv=None):
         if hasattr(stream, 'reconfigure'):
             stream.reconfigure(errors='backslashreplace')
     parser = argparse.ArgumentParser(
-        prog='gba-ds-pack', description='Create a DS package for Metroid Fusion, Zelda ALttP, or Pokemon Emerald from your ROM and GBA BIOS.',
+        prog='gba-ds-pack', description='Create a DS package for supported Metroid, Zelda, Pokemon, and Castlevania games from your ROM and GBA BIOS.',
         epilog='Example: gba-ds-pack "Metroid Fusion (USA).gba" --bios bios.bin -o Fusion.nds\n'
                'Works offline. No ROM or BIOS is included. Existing files are never overwritten.',
         formatter_class=argparse.RawDescriptionHelpFormatter)

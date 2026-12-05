@@ -41,6 +41,10 @@ jobs:
           python tools/build_dual_screen.py --hardware-diagnostics --clean
           python tools/build_dual_screen.py --game alttp --package-template --clean
           python tools/build_dual_screen.py --game emerald --package-template --clean
+          python tools/build_dual_screen.py --game zeromission --package-template --clean
+          python tools/build_dual_screen.py --game cotm --package-template --clean
+          python tools/build_dual_screen.py --game hod --package-template --clean
+          python tools/build_dual_screen.py --game aos --package-template --clean
           python tools/check_release.py runtimes
       - name: Transfer only runtime templates and manifests
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
@@ -55,6 +59,14 @@ jobs:
             artifacts/alttp-package-runtime/sdcard/ZeldaTemplate.nds
             artifacts/emerald-package-runtime/manifest.json
             artifacts/emerald-package-runtime/sdcard/EmeraldTemplate.nds
+            artifacts/zeromission-package-runtime/manifest.json
+            artifacts/zeromission-package-runtime/sdcard/ZeroMissionTemplate.nds
+            artifacts/cotm-package-runtime/manifest.json
+            artifacts/cotm-package-runtime/sdcard/CircleMoonTemplate.nds
+            artifacts/hod-package-runtime/manifest.json
+            artifacts/hod-package-runtime/sdcard/HarmonyTemplate.nds
+            artifacts/aos-package-runtime/manifest.json
+            artifacts/aos-package-runtime/sdcard/AriaTemplate.nds
       - name: Preserve compiler logs on failure
         if: failure()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2

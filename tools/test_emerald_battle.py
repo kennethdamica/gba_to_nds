@@ -21,6 +21,7 @@ import wave
 from game_profiles import EMERALD
 from package_fusion import ROOT, inspect_package
 from test_lid_sleep import symbol
+from display_scale_checks import scale_events, verify_display
 
 
 SEED_SHA256 = 'c217936768b25c1a61c10eb62a90f5491799b6483cb1c2f607957a0105406fa5'
@@ -79,6 +80,7 @@ def main():
     parser.add_argument('--seed-save', type=Path, required=True,
                         help='rom.sav from test_emerald.py first/state/save/melonDS DS/dldi_sd_card/_emerald/<sha1>')
     parser.add_argument('--output', type=Path, required=True)
+    parser.add_argument('--enlarged', action='store_true', help='Force the DSi display branch in DS-mode melonDS')
     parser.add_argument('--sleep', action='store_true')
     parser.add_argument('--walk', action='store_true', help='Walk through grass instead of scripting the wild encounter')
     parser.add_argument('--native-hblank', action='store_true', help='Require the Emerald native slice-effect hook and its timing counters')
@@ -97,6 +99,7 @@ def main():
     result = dict(package_sha256=info['package_sha256'], sleep=args.sleep, walk=args.walk, checks=checks)
     captures = WALK_CAPTURES if args.walk else CAPTURES
     frames = 16000 if args.walk else 14000
+    expected_events = fixture(args.walk) + scale_events(args.enlarged, symbol(args.runtime_map, 'gDisplayScaleMode'))
 
     def check(name, passed):
         checks.append(dict(name=name, passed=bool(passed)))
@@ -110,7 +113,7 @@ def main():
             save.parent.mkdir(parents=True)
             shutil.copy2(args.seed_save, save)
             shutil.copy2(args.package, source/'Emerald.nds')
-            for name, data in (('inputs', inputs(args.sleep, args.walk)), ('memory', fixture(args.walk))):
+            for name, data in (('inputs', inputs(args.sleep, args.walk)), ('memory', expected_events)):
                 (root/f'{name}.json').write_text(json.dumps(data, indent=2)+'\n')
             command = [sys.executable, str(ROOT/'tools/emulator_test.py'), '--core', str(args.core.resolve()),
                        '--rom', str(args.package.resolve()), '--sd-dir', str(source),
@@ -127,7 +130,7 @@ def main():
         if (run['status'] != 'passed' or run['frames_completed'] != frames or
                 run['rom_sha256'] != info['package_sha256'] or
                 run['core_sha256'] != hashlib.sha256(args.core.read_bytes()).hexdigest() or
-                run['input_script'] != inputs(args.sleep, args.walk) or events != fixture(args.walk) or
+                run['input_script'] != inputs(args.sleep, args.walk) or events != expected_events or
                 run['sd_inputs'].get(str(EMERALD.data_root/'rom.sav')) != SEED_SHA256):
             raise ValueError('Run does not match this package, core and battle fixture')
         check('matching_run_completed', True)
@@ -195,6 +198,7 @@ def main():
                      for s in samples[o*2:(o+n)*2]]
             # Activity only: this cannot certify absence of audible distortion.
             check(f'audio_active_{start}', max(map(abs, audio), default=0) > 100 and len(set(audio)) > 100)
+        verify_display(run_dir, args.runtime_map, args.enlarged, check)
         check('source_save_unchanged', hashlib.sha256(args.seed_save.read_bytes()).hexdigest() == SEED_SHA256)
     except Exception as error:
         check('suite_completed', False)

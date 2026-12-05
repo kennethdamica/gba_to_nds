@@ -12,6 +12,10 @@ GAME_NAMES = {
     'fusion': 'Metroid Fusion',
     'alttp': 'The Legend of Zelda: A Link to the Past',
     'emerald': 'Pokemon Emerald',
+    'zeromission': 'Metroid Zero Mission',
+    'cotm': 'Castlevania: Circle of the Moon',
+    'hod': 'Castlevania: Harmony of Dissonance',
+    'aos': 'Castlevania: Aria of Sorrow',
 }
 
 
@@ -33,8 +37,8 @@ def validate_game(path):
     profile = next((p for p in PROFILES.values() if p.rom_sha1 == digest), None)
     if profile is None:
         raise InputError(
-            'This version is not supported. Use the original USA version of Metroid Fusion'
-            ', A Link to the Past & Four Swords, or Pokemon Emerald (revision 0). Modified games are not supported in this app.',
+            'This version is not supported. Choose a supported original USA revision-0 game. '
+            'Supported games: ' + ', '.join(GAME_NAMES.values()) + '. Modified games are not supported in this app.',
             'Selected game SHA-1: ' + digest)
     return profile
 

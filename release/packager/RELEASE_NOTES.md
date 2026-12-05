@@ -1,38 +1,38 @@
-**v0.4.0 adds Pokemon Emerald and lid sleep for all three games.**
+**v0.5.0 adds Metroid: Zero Mission and all three GBA Castlevania games. One packager now supports seven games.**
 
-- **Pokemon Emerald:** create `Emerald.nds` with the game's Hoenn map artwork,
-  location label and live trainer marker on the bottom screen. Supports the
-  original English USA/Europe revision 0 ROM.
-- **DS Lite encounter fix:** handles Emerald's split-screen battle transition
-  directly on the DS. The reported random-encounter crash is confirmed fixed
-  on DS Lite with DSpico.
-- **Lid sleep:** suspend gameplay and audio by closing the lid, then reopen to
-  resume. Included for Emerald, Metroid Fusion and Zelda: A Link to the Past.
-  Emerald also includes the revised storage/audio handoff for intro sleep.
-- The desktop app and optional CLI now recognize all three games. Each platform
-  still uses one packager, with no Python, Docker or emulator installation needed.
+- **Metroid: Zero Mission:** native map artwork for all seven areas, with explored/downloaded map state, current-room highlighting and Samus's position. Creates `ZeroMission.nds`; the unlockable NES Metroid bonus is not supported.
+- **Castlevania: Circle of the Moon:** explored castle map with current-room highlighting in `CircleMoon.nds`. Gameplay stays at its original centered 240×160 size on every console; this resolved reported vertical scrolling tearing on a 3DS and was also confirmed to look good on DS Lite.
+- **Castlevania: Harmony of Dissonance:** explored castle map in `Harmony.nds`, with separate exploration tracking for Castle A and Castle B.
+- **Castlevania: Aria of Sorrow:** explored castle map in `Aria.nds`. Off-map Chaotic Realm rooms do not show an invented castle map.
+- **Display sizing:** other games enlarge proportionally to 256×171 on DSi-mode launches, including 3DS/DSpico. DS/DS Lite keeps 240×160. Broader hardware testing of enlargement remains open.
+- All seven games share first-launch extraction, separate saves, lid sleep, and distinct flashcart icons/titles. Fusion, Zelda: A Link to the Past, and Pokemon Emerald remain supported. Castlevania maps are read-only; they do not add touch inventory controls.
 
 **Upgrade:** regenerate your NDS with this version and replace the old NDS on
-the SD card. Keep `_emerald`, `_fusion` and `_alttp`; they contain your saves
-and extracted files. Existing NDS files do not update automatically.
+the SD card. Keep `_fusion`, `_alttp`, `_emerald`, `_zeromission`, `_cotm`, `_hod`
+and `_aos`; they contain your saves and extracted files. Existing NDS files do
+not update automatically. The previously tested native-size Circle NDS already
+matches this release's runtime.
 
 Download the Windows x64 ZIP or Apple Silicon macOS ZIP. Extract it and open
 **GBA DS.exe** or **GBA DS.app**, choose your own supported GBA ROM and BIOS,
-then choose where to save the NDS. Everything runs locally. The included
-`gba-ds-pack` CLI also supports experimental variants using `--game` with
-`--allow-unsupported-rom`; compatibility checks still apply.
+then choose where to save the NDS. No Python, Docker or emulator installation
+is needed. Everything runs locally. The included `gba-ds-pack` CLI also supports
+experimental variants using `--game` with `--allow-unsupported-rom`;
+compatibility checks still apply.
 
 The downloads contain the desktop app, CLI, instructions, provenance and
 third-party notices. No game ROM, BIOS, save or game-containing NDS is included.
 `SHA256SUMS` covers both platform ZIPs.
 
-Validation includes local emulator battles, maps, intro/in-game sleep,
-save/relaunch preservation and clean runtime reproduction. Emerald gameplay,
-in-game sleep and the encounter fix have DS Lite/DSpico reports. Intro-sleep
-confirmation, broader console testing and complete playthroughs remain open.
-CI builds and tests the standalone GUI and CLI on native Windows and macOS;
-private game inputs and gameplay tests are not uploaded to GitHub.
+Validation includes patched melonDS opening gameplay, maps, intro/gameplay
+sleep, extraction, repeat launches and save preservation. Runtime locks connect
+clean builds to the locally tested packages. Circle's native-size display has
+DS Lite/3DS confirmation; Zero Mission, Harmony and Aria still need hardware
+testing. Complete playthroughs, late-game areas, alternate modes and broader
+console/audio validation remain open. Native Windows/macOS CI tests the
+standalone GUI and CLI without private game inputs; local Windows game-package
+checks run under Wine.
 
 This remains a preview: Windows binaries are unsigned; macOS binaries are
-ad-hoc signed and not notarized. The existing licensing findings and notices
-remain documented in the repository.
+ad-hoc signed and not notarized. Existing licensing findings and notices remain
+documented in the repository.

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build the Fusion screen prototype in a separate copy of the pinned runtime."""
+"""Build a game adapter in a separate copy of the pinned GBARunner3 runtime."""
 import argparse
 import hashlib
 import json
@@ -8,6 +8,7 @@ import shutil
 import subprocess
 import sys
 from build_baseline import ROOT, REVISION, LIBTWL, IMAGE, output
+from game_profiles import PROFILES, FUSION, CASTLEVANIA
 
 
 def copy_changed(source, target):
@@ -19,8 +20,9 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--audio-baseline',action='store_true',help='Separate diagnostic control with audio checkpoints and redraw caching disabled')
     parser.add_argument('--audio-counters', action='store_true', help='Experimental ARM7 FIFO counters; diagnostic builds only')
+    parser.add_argument('--native-display', action='store_true', help='Separate comparison build with top-screen enlargement disabled on every console')
     parser.add_argument('--clean', action='store_true')
-    parser.add_argument('--game', choices=('fusion', 'alttp', 'emerald'), default='fusion')
+    parser.add_argument('--game', choices=tuple(PROFILES), default='fusion')
     parser.add_argument('--package-template', action='store_true', help='Build the bootstrap extractor and explicit path handoff')
     parser.add_argument('--hardware-diagnostics', action='store_true', help='Build a separate packaged runtime with visible startup stages')
     args = parser.parse_args()
@@ -42,12 +44,21 @@ def main():
     if args.game == 'emerald':
         source = ROOT / ('.tools/gbarunner3-emerald-package' if args.package_template else '.tools/gbarunner3-emerald')
         dest = ROOT / ('artifacts/emerald-package-runtime' if args.package_template else 'artifacts/emerald-runtime')
+    if args.game == 'zeromission':
+        source = ROOT / ('.tools/gbarunner3-zeromission-package' if args.package_template else '.tools/gbarunner3-zeromission')
+        dest = ROOT / ('artifacts/zeromission-package-runtime' if args.package_template else 'artifacts/zeromission-runtime')
+    if args.game in CASTLEVANIA:
+        source = ROOT/('.tools/gbarunner3-'+args.game+('-package' if args.package_template else ''))
+        dest = ROOT/('artifacts/'+args.game+('-package-runtime' if args.package_template else '-runtime'))
     if args.audio_baseline:
         source=source.with_name(source.name+'-audio-baseline')
         dest=dest.with_name(dest.name+'-audio-baseline')
     if args.audio_counters:
         source=source.with_name(source.name+'-audio-counters')
         dest=dest.with_name(dest.name+'-audio-counters')
+    if args.native_display:
+        source=source.with_name(source.name+'-native-display')
+        dest=dest.with_name(dest.name+'-native-display')
     for repo, revision in ((original, REVISION), (original / 'code/libs/libtwl', LIBTWL)):
         if output('git', '-C', str(repo), 'rev-parse', 'HEAD') != revision or output('git', '-C', str(repo), 'diff', 'HEAD', '--'):
             raise RuntimeError(f'Expected clean pinned source: {repo}')
@@ -72,11 +83,23 @@ def main():
         if path.suffix in ('.cpp', '.h', '.s'):
             copy_changed(path, source / 'code/core/arm9/source/Application' / path.name)
     inputs = [patch, *sorted(overlay.glob('*.h')), *sorted(overlay.glob('*.cpp')), *sorted(overlay.glob('*.s'))]
+    if args.game in CASTLEVANIA:
+        for path in sorted((ROOT/'runtime/castlevania').glob('*')):
+            copy_changed(path,source/'code/core/arm9/source/Application'/path.name)
+            inputs.append(path)
     display_sources=sorted((ROOT/'runtime/display').glob('*'))
     for path in display_sources:
         copy_changed(path,source/'code/core/arm9/source/Application'/path.name)
     inputs += display_sources
-    if args.game == 'emerald':
+    if args.native_display or args.game == 'cotm':
+        display = source/'code/core/arm9/source/Application/DisplayAudio.cpp'
+        code = display.read_text()
+        initialization = 'gDisplayScaleMode=Environment::IsDsiMode();'
+        if code.count(initialization) != 1:
+            raise RuntimeError('Display mode initialization changed; review native-display override')
+        display.write_text(code.replace(initialization, 'gDisplayScaleMode=0; // Native-display comparison build'))
+        inputs.append(Path(__file__).resolve())
+    if args.game in ('emerald', 'zeromission', *CASTLEVANIA):
         memory_patch = ROOT/'patches/gbarunner3-emerald-memory.patch'
         subprocess.run(['git', 'apply', '--unidiff-zero', str(memory_patch)], cwd=source, check=True)
         inputs.append(memory_patch)
@@ -119,9 +142,8 @@ def main():
         for path in package_sources:
             copy_changed(path, bootstrap / path.name)
         if args.game != 'fusion':
-            from game_profiles import PROFILES, FUSION
             profile = PROFILES[args.game]
-            short = 'Zelda' if args.game == 'alttp' else 'Emerald'
+            short = {'alttp': 'Zelda', 'emerald': 'Emerald', 'zeromission': 'Zero Mission'}.get(args.game, profile.title)
             # Same extractor ABI and verified first-run behavior, separate identity.
             target = bootstrap / 'Package.cpp'
             code = target.read_text()
@@ -151,6 +173,11 @@ def main():
         with screen.open('a') as stream:
             stream.write('\n' + trace.read_text())
         inputs += [diagnostic_patch, trace]
+        # The scaler needs executable VRAM. Move only filesystem lookup data
+        # into main RAM; leave code and guest-memory permissions unchanged.
+        display_memory = ROOT/'patches/gbarunner3-display-memory.patch'
+        subprocess.run(['git', 'apply', '--unidiff-zero', str(display_memory)], cwd=source, check=True)
+        inputs.append(display_memory)
     # Shared platform support is installed for every game, including runtimes
     # whose bottom-screen adapter does not recognize the selected ROM.
     sleep_patch = ROOT / 'patches/gbarunner3-lid-sleep.patch'
@@ -196,6 +223,10 @@ def main():
         binary = package / ('ZeldaTemplate.nds' if args.package_template else 'ZeldaInventory.nds')
     if args.game == 'emerald':
         binary = package / ('EmeraldTemplate.nds' if args.package_template else 'EmeraldMap.nds')
+    if args.game == 'zeromission':
+        binary = package / ('ZeroMissionTemplate.nds' if args.package_template else 'ZeroMissionMap.nds')
+    if args.game in CASTLEVANIA:
+        binary = package/(PROFILES[args.game].template if args.package_template else PROFILES[args.game].filename)
     shutil.copy2(source / 'code/bootstrap/GBARunner3.nds', binary)
     shutil.copytree(original / 'configs', package / '_gba/configs', dirs_exist_ok=True)
     debug = dest / 'debug'
@@ -211,6 +242,7 @@ def main():
                     package_abi=2 if args.package_template else None,
                     hardware_diagnostics=args.hardware_diagnostics, audio_baseline=args.audio_baseline,
                     audio_counters=args.audio_counters,
+                    native_display=args.native_display or args.game == 'cotm',
                     inputs={str(p.relative_to(ROOT)): sha(p) for p in inputs})
     (dest / 'manifest.json').write_text(json.dumps(manifest, indent=2) + '\n')
     print(json.dumps(manifest, indent=2))

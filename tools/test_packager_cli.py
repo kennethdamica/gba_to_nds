@@ -11,7 +11,7 @@ import subprocess
 import sys
 import tempfile
 from package_fusion import ROOT, build, read_bios
-from game_profiles import ALTTP, FUSION, EMERALD, PROFILES
+from game_profiles import ALTTP, FUSION, EMERALD, ZEROMISSION, PROFILES
 from fusion_pack import VERSION, runtime_directory
 
 
@@ -106,7 +106,31 @@ def main():
               lock['games']['emerald']['reference_package_sha256'])
         check('Emerald_inspect_detects_profile', json.loads(run('--inspect', emerald_output, '--json').stdout)['game'] == 'emerald')
         check('Emerald_input_preserved', sha(emerald) == emerald_before)
-        for profile, original in ((FUSION,rom),(ALTTP,zelda),(EMERALD,emerald)):
+        zero = folder/'My Zero Mission ROM.gba'
+        shutil.copy2(ROOT/'Metroid - Zero Mission (USA).gba', zero)
+        zero_before = sha(zero)
+        zero_output = folder/'ZeroMission.nds'
+        made_zero = run(zero, '--bios', bios, '-o', zero_output, '--json')
+        check('ZeroMission_detected_and_packaged', made_zero.returncode == 0 and
+              json.loads(made_zero.stdout)['game'] == 'zeromission')
+        check('ZeroMission_matches_validated_package', sha(zero_output) ==
+              lock['games']['zeromission']['reference_package_sha256'])
+        check('ZeroMission_inspect_detects_profile', json.loads(run('--inspect', zero_output, '--json').stdout)['game'] == 'zeromission')
+        check('ZeroMission_input_preserved', sha(zero) == zero_before)
+        castlevania = []
+        for key, name in (('cotm', 'Circle of the Moon'), ('hod', 'Harmony of Dissonance'), ('aos', 'Aria of Sorrow')):
+            profile = PROFILES[key]
+            original = folder/(key+'.gba')
+            shutil.copy2(ROOT/f'Castlevania - {name} (USA).gba', original)
+            digest = sha(original)
+            target = folder/profile.filename
+            made_castlevania = run(original, '--bios', bios, '-o', target, '--json')
+            check(key+'_detected_and_packaged', made_castlevania.returncode == 0 and json.loads(made_castlevania.stdout)['game'] == key)
+            check(key+'_matches_validated_package', sha(target) == lock['games'][key]['reference_package_sha256'])
+            check(key+'_inspect_detects_profile', json.loads(run('--inspect', target, '--json').stdout)['game'] == key)
+            check(key+'_input_preserved', sha(original) == digest)
+            castlevania.append((profile, original))
+        for profile, original in [(FUSION,rom),(ALTTP,zelda),(EMERALD,emerald),(ZEROMISSION,zero),*castlevania]:
             variant=folder/(profile.key+'-variant.gba')
             changed=bytearray(original.read_bytes());changed[-1]^=1;variant.write_bytes(changed)
             target=folder/(profile.key+'-variant.nds')
@@ -141,7 +165,8 @@ def main():
           (ROOT/'tools/rom_compatibility.json').read_bytes())
     check('no_game_or_BIOS_members',not any(name.lower().endswith(('.gba','bios.bin','bios.zip')) for name in members))
     # Inspect every outer payload for exact supplied game/BIOS content hashes.
-    prohibited={hashlib.sha256((ROOT/'Pokemon - Emerald Version (USA, Europe).gba').read_bytes()).hexdigest(),
+    prohibited={hashlib.sha256((ROOT/'Metroid - Zero Mission (USA).gba').read_bytes()).hexdigest(),
+                hashlib.sha256((ROOT/'Pokemon - Emerald Version (USA, Europe).gba').read_bytes()).hexdigest(),
                 hashlib.sha256((ROOT/'Metroid Fusion (USA).gba').read_bytes()).hexdigest(),
                 hashlib.sha256((ROOT/'Legend of Zelda, The - A Link to the Past & Four Swords (USA).gba').read_bytes()).hexdigest(),
                 hashlib.sha256(read_bios(ROOT/'gba_bios.zip')).hexdigest()}

@@ -8,7 +8,7 @@ in [GPL-3.0.txt](../licenses/GPL-3.0.txt).
 
 | Patch | Upstream / attribution | Changes |
 | --- | --- | --- |
-| [melonds-arm9-data-abort.patch](melonds-arm9-data-abort.patch) | melonDS `16f127dbb587a73371827ce79689c5d237c4b59b`; Copyright 2016–2026 melonDS team | Modified by the Fusion DS project, November 19–21, 2026: ARM9 data-abort handling and ARM946 interworking behavior |
+| [melonds-arm9-data-abort.patch](melonds-arm9-data-abort.patch) | melonDS `16f127dbb587a73371827ce79689c5d237c4b59b`; Copyright 2016–2026 melonDS team | Modified by the Fusion DS project, November 19–December 1, 2026: ARM9 data-abort handling, ARM946 interworking/cache behavior, and preservation of pending GX FIFO interrupts |
 | [melonds-ds-shared-wram.patch](melonds-ds-shared-wram.patch) | melonDS DS `f394adbacb5722ee97c1b37c8064da9a25818310`; Copyright 2023 Jesse Talavera-Greenberg | Modified by the Fusion DS project, November 19, 2026: frontend-only physical shared-WRAM diagnostic mapping |
 
 These modifications are not upstream releases. They are provided without any
@@ -29,6 +29,10 @@ The `gbarunner3-*.patch` files modify GBARunner3 revision
 No general license for that revision was identified in the review. No license
 is assigned to those upstream portions by this document. Their status is
 recorded in [LICENSING.md](../LICENSING.md).
+
+`gbarunner3-display-memory.patch` makes room for the shared top-screen scaler
+in Fusion's diagnostic runtime by moving FatFs Unicode lookup constants into
+main RAM. Executable code and guest-memory permissions are unchanged.
 
 `gbarunner3-alttp-touch.patch` adds an optional calibrated touch mailbox for the
 Zelda build. It uses the libnds touch API and caches calibration before
@@ -53,3 +57,9 @@ BG2X/BG2Y/BG2PA updates and consumes that effect's guest interrupt to avoid doin
 the same work twice. Other effects, DMA, audio and Fusion retain their existing
 paths. See [Zelda inventory and maps](../docs/alttp-inventory.md) for validation
 and the remaining hardware check.
+
+The GX FIFO change preserves the pending IF bit when its condition is disabled.
+GBARunner3 pulses the FIFO condition to deliver another guest interrupt; clearing
+the pending request here prevented Zero Mission from leaving its first frame.
+The existing IF acknowledgement path still reasserts an enabled FIFO condition.
+See [GBATEK GXSTAT/IF notes](https://mgba-emu.github.io/gbatek/#ds3dstatus).

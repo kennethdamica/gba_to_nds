@@ -57,7 +57,11 @@ class WindowTests(unittest.TestCase):
         bios = ROOT/'gba_bios.zip'
         games = [('Metroid Fusion (USA).gba', 'Fusion.nds', 'fusion'),
                  ('Legend of Zelda, The - A Link to the Past & Four Swords (USA).gba', 'Zelda.nds', 'alttp'),
-                 ('Pokemon - Emerald Version (USA, Europe).gba', 'Emerald.nds', 'emerald')]
+                 ('Pokemon - Emerald Version (USA, Europe).gba', 'Emerald.nds', 'emerald'),
+                 ('Metroid - Zero Mission (USA).gba', 'ZeroMission.nds', 'zeromission'),
+                 ('Castlevania - Circle of the Moon (USA).gba', 'CircleMoon.nds', 'cotm'),
+                 ('Castlevania - Harmony of Dissonance (USA).gba', 'Harmony.nds', 'hod'),
+                 ('Castlevania - Aria of Sorrow (USA).gba', 'Aria.nds', 'aos')]
         if not bios.exists() or not all((ROOT/name).exists() for name, _, _ in games):
             self.skipTest('Local game and BIOS inputs required for real GUI packaging')
         for name, filename, key in games:

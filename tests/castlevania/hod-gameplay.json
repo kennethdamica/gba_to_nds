@@ -1,0 +1,863 @@
+[
+  {
+    "start": 600,
+    "end": 603,
+    "buttons": [
+      "start"
+    ]
+  },
+  {
+    "start": 1000,
+    "end": 1003,
+    "buttons": [
+      "start"
+    ]
+  },
+  {
+    "start": 2000,
+    "end": 2003,
+    "buttons": [
+      "start"
+    ]
+  },
+  {
+    "start": 3000,
+    "end": 3003,
+    "buttons": [
+      "start"
+    ]
+  },
+  {
+    "start": 4000,
+    "end": 4003,
+    "buttons": [
+      "start"
+    ]
+  },
+  {
+    "start": 5000,
+    "end": 5003,
+    "buttons": [
+      "start"
+    ]
+  },
+  {
+    "start": 7000,
+    "end": 7003,
+    "buttons": [
+      "start"
+    ]
+  },
+  {
+    "start": 1200,
+    "end": 1203,
+    "buttons": [
+      "a"
+    ]
+  },
+  {
+    "start": 1320,
+    "end": 1323,
+    "buttons": [
+      "a"
+    ]
+  },
+  {
+    "start": 1440,
+    "end": 1443,
+    "buttons": [
+      "a"
+    ]
+  },
+  {
+    "start": 1560,
+    "end": 1563,
+    "buttons": [
+      "a"
+    ]
+  },
+  {
+    "start": 1680,
+    "end": 1683,
+    "buttons": [
+      "a"
+    ]
+  },
+  {
+    "start": 1800,
+    "end": 1803,
+    "buttons": [
+      "a"
+    ]
+  },
+  {
+    "start": 1920,
+    "end": 1923,
+    "buttons": [
+      "a"
+    ]
+  },
+  {
+    "start": 2040,
+    "end": 2043,
+    "buttons": [
+      "a"
+    ]
+  },
+  {
+    "start": 2160,
+    "end": 2163,
+    "buttons": [
+      "a"
+    ]
+  },
+  {
+    "start": 2280,
+    "end": 2283,
+    "buttons": [
+      "a"
+    ]
+  },
+  {
+    "start": 2400,
+    "end": 2403,
+    "buttons": [
+      "a"
+    ]
+  },
+  {
+    "start": 2520,
+    "end": 2523,
+    "buttons": [
+      "a"
+    ]
+  },
+  {
+    "start": 2640,
+    "end": 2643,
+    "buttons": [
+      "a"
+    ]
+  },
+  {
+    "start": 2760,
+    "end": 2763,
+    "buttons": [
+      "a"
+    ]
+  },
+  {
+    "start": 2880,
+    "end": 2883,
+    "buttons": [
+      "a"
+    ]
+  },
+  {
+    "start": 3000,
+    "end": 3003,
+    "buttons": [
+      "a"
+    ]
+  },
+  {
+    "start": 3120,
+    "end": 3123,
+    "buttons": [
+      "a"
+    ]
+  },
+  {
+    "start": 3240,
+    "end": 3243,
+    "buttons": [
+      "a"
+    ]
+  },
+  {
+    "start": 3360,
+    "end": 3363,
+    "buttons": [
+      "a"
+    ]
+  },
+  {
+    "start": 3480,
+    "end": 3483,
+    "buttons": [
+      "a"
+    ]
+  },
+  {
+    "start": 3600,
+    "end": 3603,
+    "buttons": [
+      "a"
+    ]
+  },
+  {
+    "start": 3720,
+    "end": 3723,
+    "buttons": [
+      "a"
+    ]
+  },
+  {
+    "start": 3840,
+    "end": 3843,
+    "buttons": [
+      "a"
+    ]
+  },
+  {
+    "start": 3960,
+    "end": 3963,
+    "buttons": [
+      "a"
+    ]
+  },
+  {
+    "start": 4080,
+    "end": 4083,
+    "buttons": [
+      "a"
+    ]
+  },
+  {
+    "start": 4200,
+    "end": 4203,
+    "buttons": [
+      "a"
+    ]
+  },
+  {
+    "start": 4320,
+    "end": 4323,
+    "buttons": [
+      "a"
+    ]
+  },
+  {
+    "start": 4440,
+    "end": 4443,
+    "buttons": [
+      "a"
+    ]
+  },
+  {
+    "start": 4560,
+    "end": 4563,
+    "buttons": [
+      "a"
+    ]
+  },
+  {
+    "start": 4680,
+    "end": 4683,
+    "buttons": [
+      "a"
+    ]
+  },
+  {
+    "start": 4800,
+    "end": 4803,
+    "buttons": [
+      "a"
+    ]
+  },
+  {
+    "start": 4920,
+    "end": 4923,
+    "buttons": [
+      "a"
+    ]
+  },
+  {
+    "start": 5040,
+    "end": 5043,
+    "buttons": [
+      "a"
+    ]
+  },
+  {
+    "start": 5160,
+    "end": 5163,
+    "buttons": [
+      "a"
+    ]
+  },
+  {
+    "start": 5280,
+    "end": 5283,
+    "buttons": [
+      "a"
+    ]
+  },
+  {
+    "start": 5400,
+    "end": 5403,
+    "buttons": [
+      "a"
+    ]
+  },
+  {
+    "start": 5520,
+    "end": 5523,
+    "buttons": [
+      "a"
+    ]
+  },
+  {
+    "start": 5640,
+    "end": 5643,
+    "buttons": [
+      "a"
+    ]
+  },
+  {
+    "start": 5760,
+    "end": 5763,
+    "buttons": [
+      "a"
+    ]
+  },
+  {
+    "start": 5880,
+    "end": 5883,
+    "buttons": [
+      "a"
+    ]
+  },
+  {
+    "start": 6000,
+    "end": 6003,
+    "buttons": [
+      "a"
+    ]
+  },
+  {
+    "start": 6120,
+    "end": 6123,
+    "buttons": [
+      "a"
+    ]
+  },
+  {
+    "start": 6240,
+    "end": 6243,
+    "buttons": [
+      "a"
+    ]
+  },
+  {
+    "start": 6360,
+    "end": 6363,
+    "buttons": [
+      "a"
+    ]
+  },
+  {
+    "start": 6480,
+    "end": 6483,
+    "buttons": [
+      "a"
+    ]
+  },
+  {
+    "start": 6600,
+    "end": 6603,
+    "buttons": [
+      "a"
+    ]
+  },
+  {
+    "start": 6720,
+    "end": 6723,
+    "buttons": [
+      "a"
+    ]
+  },
+  {
+    "start": 6840,
+    "end": 6843,
+    "buttons": [
+      "a"
+    ]
+  },
+  {
+    "start": 6960,
+    "end": 6963,
+    "buttons": [
+      "a"
+    ]
+  },
+  {
+    "start": 7080,
+    "end": 7083,
+    "buttons": [
+      "a"
+    ]
+  },
+  {
+    "start": 7200,
+    "end": 7203,
+    "buttons": [
+      "a"
+    ]
+  },
+  {
+    "start": 7320,
+    "end": 7323,
+    "buttons": [
+      "a"
+    ]
+  },
+  {
+    "start": 7440,
+    "end": 7443,
+    "buttons": [
+      "a"
+    ]
+  },
+  {
+    "start": 7560,
+    "end": 7563,
+    "buttons": [
+      "a"
+    ]
+  },
+  {
+    "start": 7680,
+    "end": 7683,
+    "buttons": [
+      "a"
+    ]
+  },
+  {
+    "start": 7800,
+    "end": 7803,
+    "buttons": [
+      "a"
+    ]
+  },
+  {
+    "start": 7920,
+    "end": 7923,
+    "buttons": [
+      "a"
+    ]
+  },
+  {
+    "start": 8040,
+    "end": 8043,
+    "buttons": [
+      "a"
+    ]
+  },
+  {
+    "start": 8160,
+    "end": 8163,
+    "buttons": [
+      "a"
+    ]
+  },
+  {
+    "start": 8280,
+    "end": 8283,
+    "buttons": [
+      "a"
+    ]
+  },
+  {
+    "start": 8400,
+    "end": 8403,
+    "buttons": [
+      "a"
+    ]
+  },
+  {
+    "start": 8520,
+    "end": 8523,
+    "buttons": [
+      "a"
+    ]
+  },
+  {
+    "start": 8640,
+    "end": 8643,
+    "buttons": [
+      "a"
+    ]
+  },
+  {
+    "start": 8760,
+    "end": 8763,
+    "buttons": [
+      "a"
+    ]
+  },
+  {
+    "start": 8880,
+    "end": 8883,
+    "buttons": [
+      "a"
+    ]
+  },
+  {
+    "start": 9000,
+    "end": 9003,
+    "buttons": [
+      "a"
+    ]
+  },
+  {
+    "start": 9120,
+    "end": 9123,
+    "buttons": [
+      "a"
+    ]
+  },
+  {
+    "start": 9240,
+    "end": 9243,
+    "buttons": [
+      "a"
+    ]
+  },
+  {
+    "start": 9360,
+    "end": 9363,
+    "buttons": [
+      "a"
+    ]
+  },
+  {
+    "start": 9480,
+    "end": 9483,
+    "buttons": [
+      "a"
+    ]
+  },
+  {
+    "start": 10020,
+    "end": 10470,
+    "buttons": [
+      "right"
+    ]
+  },
+  {
+    "start": 10510,
+    "end": 10513,
+    "buttons": [
+      "select"
+    ]
+  },
+  {
+    "start": 10800,
+    "end": 10803,
+    "buttons": [
+      "select"
+    ]
+  },
+  {
+    "start": 11300,
+    "end": 11700,
+    "buttons": [
+      "right"
+    ]
+  },
+  {
+    "start": 10030,
+    "end": 10033,
+    "buttons": [
+      "b"
+    ]
+  },
+  {
+    "start": 10050,
+    "end": 10053,
+    "buttons": [
+      "b"
+    ]
+  },
+  {
+    "start": 10070,
+    "end": 10073,
+    "buttons": [
+      "b"
+    ]
+  },
+  {
+    "start": 10090,
+    "end": 10093,
+    "buttons": [
+      "b"
+    ]
+  },
+  {
+    "start": 10110,
+    "end": 10113,
+    "buttons": [
+      "b"
+    ]
+  },
+  {
+    "start": 10130,
+    "end": 10133,
+    "buttons": [
+      "b"
+    ]
+  },
+  {
+    "start": 10150,
+    "end": 10153,
+    "buttons": [
+      "b"
+    ]
+  },
+  {
+    "start": 10170,
+    "end": 10173,
+    "buttons": [
+      "b"
+    ]
+  },
+  {
+    "start": 10190,
+    "end": 10193,
+    "buttons": [
+      "b"
+    ]
+  },
+  {
+    "start": 10210,
+    "end": 10213,
+    "buttons": [
+      "b"
+    ]
+  },
+  {
+    "start": 10230,
+    "end": 10233,
+    "buttons": [
+      "b"
+    ]
+  },
+  {
+    "start": 10250,
+    "end": 10253,
+    "buttons": [
+      "b"
+    ]
+  },
+  {
+    "start": 10270,
+    "end": 10273,
+    "buttons": [
+      "b"
+    ]
+  },
+  {
+    "start": 10290,
+    "end": 10293,
+    "buttons": [
+      "b"
+    ]
+  },
+  {
+    "start": 10310,
+    "end": 10313,
+    "buttons": [
+      "b"
+    ]
+  },
+  {
+    "start": 10330,
+    "end": 10333,
+    "buttons": [
+      "b"
+    ]
+  },
+  {
+    "start": 10350,
+    "end": 10353,
+    "buttons": [
+      "b"
+    ]
+  },
+  {
+    "start": 10370,
+    "end": 10373,
+    "buttons": [
+      "b"
+    ]
+  },
+  {
+    "start": 10390,
+    "end": 10393,
+    "buttons": [
+      "b"
+    ]
+  },
+  {
+    "start": 10410,
+    "end": 10413,
+    "buttons": [
+      "b"
+    ]
+  },
+  {
+    "start": 10430,
+    "end": 10433,
+    "buttons": [
+      "b"
+    ]
+  },
+  {
+    "start": 10450,
+    "end": 10453,
+    "buttons": [
+      "b"
+    ]
+  },
+  {
+    "start": 11310,
+    "end": 11313,
+    "buttons": [
+      "b"
+    ]
+  },
+  {
+    "start": 11330,
+    "end": 11333,
+    "buttons": [
+      "b"
+    ]
+  },
+  {
+    "start": 11350,
+    "end": 11353,
+    "buttons": [
+      "b"
+    ]
+  },
+  {
+    "start": 11370,
+    "end": 11373,
+    "buttons": [
+      "b"
+    ]
+  },
+  {
+    "start": 11390,
+    "end": 11393,
+    "buttons": [
+      "b"
+    ]
+  },
+  {
+    "start": 11410,
+    "end": 11413,
+    "buttons": [
+      "b"
+    ]
+  },
+  {
+    "start": 11430,
+    "end": 11433,
+    "buttons": [
+      "b"
+    ]
+  },
+  {
+    "start": 11450,
+    "end": 11453,
+    "buttons": [
+      "b"
+    ]
+  },
+  {
+    "start": 11470,
+    "end": 11473,
+    "buttons": [
+      "b"
+    ]
+  },
+  {
+    "start": 11490,
+    "end": 11493,
+    "buttons": [
+      "b"
+    ]
+  },
+  {
+    "start": 11510,
+    "end": 11513,
+    "buttons": [
+      "b"
+    ]
+  },
+  {
+    "start": 11530,
+    "end": 11533,
+    "buttons": [
+      "b"
+    ]
+  },
+  {
+    "start": 11550,
+    "end": 11553,
+    "buttons": [
+      "b"
+    ]
+  },
+  {
+    "start": 11570,
+    "end": 11573,
+    "buttons": [
+      "b"
+    ]
+  },
+  {
+    "start": 11590,
+    "end": 11593,
+    "buttons": [
+      "b"
+    ]
+  },
+  {
+    "start": 11610,
+    "end": 11613,
+    "buttons": [
+      "b"
+    ]
+  },
+  {
+    "start": 11630,
+    "end": 11633,
+    "buttons": [
+      "b"
+    ]
+  },
+  {
+    "start": 11650,
+    "end": 11653,
+    "buttons": [
+      "b"
+    ]
+  },
+  {
+    "start": 11670,
+    "end": 11673,
+    "buttons": [
+      "b"
+    ]
+  },
+  {
+    "start": 11690,
+    "end": 11693,
+    "buttons": [
+      "b"
+    ]
+  }
+]

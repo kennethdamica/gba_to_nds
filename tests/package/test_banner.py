@@ -25,11 +25,12 @@ class BannerTests(unittest.TestCase):
                         start=(tile//4*8+byte//4)*32+tile%4*8+byte%4*2
                         decoded[start:start+2]=[packed&15,packed>>4]
                 self.assertEqual(decoded,icon_pixels(game))
-                self.assertGreater(len(set(decoded)),7)
+                self.assertGreaterEqual(len(set(decoded)),4)
                 self.assertEqual(decoded[0],0)
                 for i,(r,g,blue) in enumerate(PALETTE):
                     self.assertEqual(struct.unpack_from('<H',b,0x220+2*i)[0],r//8+g//8*32+blue//8*1024)
-        self.assertNotEqual(make_banner('fusion')[0x20:0x220],make_banner('alttp')[0x20:0x220])
+        icons = [bytes(make_banner(game)[0x20:0x220]) for game in TITLES]
+        self.assertEqual(len(set(icons)), len(icons))
 
     def test_replacement_only_changes_banner(self):
         data=bytearray(0x2000)

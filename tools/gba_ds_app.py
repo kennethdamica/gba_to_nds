@@ -62,7 +62,7 @@ class PackagerApp:
         self.status_labels = {}
         self.choose_buttons = []
         for row, key, title, hint in (
-                (3, 'rom', '1   Choose your game', 'Metroid Fusion, Zelda: A Link to the Past, or Pokemon Emerald • USA, revision 0'),
+                (3, 'rom', '1   Choose your game', 'Metroid, Zelda, Pokemon, or Castlevania • supported USA releases'),
                 (4, 'bios', '2   Choose your GBA BIOS', 'Original Game Boy Advance BIOS • 16 KiB .bin file or ZIP')):
             frame = ttk.Frame(main)
             frame.grid(row=row, sticky='ew', pady=(0, 18))

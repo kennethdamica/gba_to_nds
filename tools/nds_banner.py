@@ -9,6 +9,10 @@ TITLES = {
     'fusion': 'Metroid Fusion\nDS',
     'alttp': 'The Legend of Zelda\nA Link to the Past\nDS',
     'emerald': 'Pokemon Emerald\nDS',
+    'zeromission': 'Metroid Zero Mission\nDS',
+    'cotm': 'Castlevania\nCircle of the Moon\nDS',
+    'hod': 'Castlevania\nHarmony of Dissonance\nDS',
+    'aos': 'Castlevania\nAria of Sorrow\nDS',
 }
 # Original, code-drawn artwork; no extracted game graphics.
 PALETTE = (
@@ -40,9 +44,9 @@ def icon_pixels(game):
                 if inside:pixels[y*32+x]=color
     def rect(x,y,w,h,c):polygon(((x,y),(x+w,y),(x+w,y+h),(x,y+h)),c)
     polygon(((7,0),(25,0),(32,7),(32,25),(25,32),(7,32),(0,25),(0,7)),1)
-    polygon(((8,2),(24,2),(30,8),(30,24),(24,30),(8,30),(2,24),(2,8)),3 if game=='fusion' else 11)
-    polygon(((8,3),(24,3),(29,8),(29,15),(3,15),(3,8)),2 if game=='fusion' else 1)
-    if game=='fusion':
+    polygon(((8,2),(24,2),(30,8),(30,24),(24,30),(8,30),(2,24),(2,8)),3 if game in ('fusion', 'zeromission') else 11)
+    polygon(((8,3),(24,3),(29,8),(29,15),(3,15),(3,8)),2 if game in ('fusion', 'zeromission') else 1)
+    if game in ('fusion', 'zeromission'):
         # Fusion-blue shoulders frame an orange helmet and green visor.
         polygon(((8,21),(24,21),(30,27),(30,30),(2,30),(2,27)),1)
         polygon(((7,23),(25,23),(29,27),(29,29),(3,29),(3,27)),4)
@@ -57,6 +61,28 @@ def icon_pixels(game):
         rect(11,12,9,1,13)
         rect(14,18,4,5,10);rect(15,18,2,4,8)
         rect(8,18,3,3,6);rect(21,18,3,3,6)
+        if game == 'zeromission':
+            # Orange shoulders distinguish the original power suit from Fusion.
+            rect(4,26,5,2,6);rect(23,26,5,2,6)
+            for index, color in enumerate(pixels):
+                if color == 4: pixels[index] = 8
+                elif color == 5: pixels[index] = 7
+    elif game in ('cotm', 'hod', 'aos'):
+        # Original castle silhouettes: moon, paired towers, and a soul flame.
+        accent={'cotm':5,'hod':9,'aos':7}[game]
+        rect(3,3,26,26,1)
+        if game=='cotm':
+            polygon(((18,4),(24,5),(27,9),(26,14),(22,17),(17,16),(14,12),(15,7)),accent)
+            polygon(((18,4),(22,4),(19,8),(19,12),(23,15),(19,16),(15,12),(15,8)),1)
+        elif game=='aos':
+            polygon(((16,3),(15,9),(21,7),(23,12),(20,17),(13,18),(9,13),(13,10)),accent)
+            polygon(((16,10),(19,13),(16,17),(13,14)),9)
+        else:
+            rect(5,5,5,9,accent);rect(22,5,5,9,5)
+        for x,y in ((5,17),(13,13),(21,18)):
+            polygon(((x-1,y),(x+3,y-5),(x+7,y),(x+6,y),(x+6,28),(x,28),(x,y)),3)
+            rect(x+2,y+3,2,3,accent)
+        rect(3,27,26,2,14)
     elif game=='emerald':
         # Original emerald gem above a small red-and-white capture ball.
         polygon(((10,4),(22,4),(27,11),(16,23),(5,11)),1)

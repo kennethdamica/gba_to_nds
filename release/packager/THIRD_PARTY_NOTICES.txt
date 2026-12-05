@@ -53,6 +53,13 @@ mini-printf, Michal Ludvig: mini-printf-bsd.txt
 ArduinoJson 6.20.1, Benoit Blanchon: arduinojson-mit.txt
 SD/MMC code, profi200: sdmmc-mit.txt
 metroidret/mf reference attribution: metroidret-mit.txt
+metroidret/mzm reference attribution: metroidret-mzm-mit.txt
+Pinned Zero Mission reference: 10f3d97ac0fdb5929c710123fda1155337de8047
+DSVEdit map/RAM format reference: dsvedit-mit.txt
+Pinned DSVEdit: d252b04237a1d40c1168f2d487685b6ea08fd73f
+Circle randomizer research reference: cotm-randomizer-apache-2.0.txt and cotm-randomizer-notice.txt
+Pinned Circle reference: 8cc20897f4b1e08b6c7e7f016cc4216acafdf8e8
+The original Castlevania map reader does not bundle either reference tool or game data.
 OpenSSL Apache 2.0 text: openssl-apache-2.0.txt
 XZ Utils/liblzma licensing summary: xz-copying.txt
 mpdecimal notice: mpdecimal-bsd.txt

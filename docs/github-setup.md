@@ -2,8 +2,7 @@
 
 The source repository is
 [kennethdamica/gba_to_nds](https://github.com/kennethdamica/gba_to_nds).
-The project now supports Fusion and Zelda under the **GBA DS** name; the existing
-repository is now named `gba_to_nds`.
+The **GBA DS** packager supports seven games; see the [supported-games list](../README.md#supported-games).
 
 ## Push source changes
 
@@ -32,10 +31,10 @@ your Mac; neither source CI nor release builds require them.
 requests. [Build packagers](../.github/workflows/release.yml) runs on `main`,
 version tags and manual dispatch:
 
-1. Build pinned upstream GBARunner3 and both enhanced DS runtimes on Ubuntu
+1. Build pinned upstream GBARunner3 and all seven enhanced DS runtimes on Ubuntu
    using the pinned devkitARM image.
 2. Require exact matches with `release/packager/runtime-lock.json` and verify
-   the runtime source hashes. Transfer only the two templates and manifests.
+   the runtime source hashes. Transfer only the seven templates and manifests.
 3. Freeze the desktop app and optional CLI on native Windows x64 and Apple Silicon macOS.
 4. Run public tests, native window tests, and both frozen apps from an isolated
    directory with an empty PATH. Audit the CLI's bundled runtime files and
@@ -63,11 +62,11 @@ runtime changes, complete local gameplay/save tests before updating its lock;
 do not bypass the lock to make CI green.
 
 Commit/push those changes and wait for **Build packagers** to pass on `main`.
-Then tag that tested commit, using the exact CLI version (example: `0.4.0`):
+Then tag that tested commit, using the exact CLI version (example: `0.5.0`):
 
 ```sh
-git tag v0.4.0
-git push origin v0.4.0
+git tag v0.5.0
+git push origin v0.5.0
 ```
 
 The tag workflow rebuilds and retests before publishing. Tag and CLI version

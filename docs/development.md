@@ -29,6 +29,10 @@ python3.13 -m venv .venv
 .venv/bin/python tools/build_dual_screen.py --hardware-diagnostics --clean
 .venv/bin/python tools/build_dual_screen.py --game alttp --package-template --clean
 .venv/bin/python tools/build_dual_screen.py --game emerald --package-template --clean
+.venv/bin/python tools/build_dual_screen.py --game zeromission --package-template --clean
+.venv/bin/python tools/build_dual_screen.py --game cotm --package-template --clean
+.venv/bin/python tools/build_dual_screen.py --game hod --package-template --clean
+.venv/bin/python tools/build_dual_screen.py --game aos --package-template --clean
 ```
 
 The baseline script fetches the pinned GBARunner3 checkout and its submodule.
@@ -43,6 +47,10 @@ known execution stall and is not the release template. The
 Zelda uses `artifacts/alttp-package-runtime/sdcard/ZeldaTemplate.nds`.
 Emerald uses `artifacts/emerald-package-runtime/sdcard/EmeraldTemplate.nds`;
 see [Emerald notes](emerald.md) for its map and emulator tests.
+Zero Mission uses `artifacts/zeromission-package-runtime/sdcard/ZeroMissionTemplate.nds`;
+see [Zero Mission notes](zeromission.md).
+Castlevania uses the corresponding `cotm`, `hod`, and `aos` package-runtime
+directories; see [Castlevania notes](castlevania.md) for map readers and tests.
 Do not update that lock just to make a changed build pass.
 
 ## Run and build the desktop app
@@ -86,7 +94,7 @@ For a Windows **CLI-only** executable built locally on the Mac:
 .venv/bin/python tools/build_windows_packager.py --output artifacts/packager
 ```
 
-Both include the two validated game runtimes above. Outputs are placed under
+Both include all validated game runtimes above. Outputs are placed under
 `artifacts/packager/macos-arm64/` and `artifacts/packager/windows-x86_64/`, with
 platform-specific preview ZIPs beside them. CLI-only ZIPs use the distinct
 `gba-ds-cli-` prefix and cannot pass the desktop release audit. Existing platform output directories
@@ -243,3 +251,69 @@ and gameplay, maps, touch and audio resume after several minutes. Repeat during
 gameplay, Emerald's Birch introduction, an in-game map, and immediately after saving, including a quick
 close/reopen. Confirm the save survives restarting. Emulator assertions cannot
 measure battery draw, physical wake timing, or flashcart behaviour.
+
+## Proportion-preserving top-screen enlargement
+
+Circle of the Moon is an exception: its normal build forces the centered
+240×160 view on every console following a confirmed 3DS scrolling issue with
+enlargement. The build manifest records `native_display: true`.
+
+Current source chooses the display size once at runtime initialization, using
+`Environment::IsDsiMode()`. DSi-mode launches (including the tested 3DS/DSpico
+launch path) use 256×171 at (0,10). DS-mode launches retain 240×160 at (8,16).
+The enlargement is 16/15 on both axes, rounding the height to a whole pixel.
+It does not distinguish a DSi from a 3DS, and a 3DS launcher that enters DS mode
+will retain the smaller view. It cannot change the 3DS operating system's outer
+DS viewport or its START/SELECT original-resolution launch setting.
+
+`runtime/display/DisplayScale.s` reads the completed capture in VRAM D and
+writes the enlarged image to VRAM C. It uses nearest-neighbor sampling, keeps
+black borders, and does not use guest DMA or graphics registers. Every eight
+output rows it services the existing audio refill path with caller-saved
+registers protected. C/D's staging/atlas tails and the bottom-screen artwork
+remain untouched. `gDisplayScaleDebug` records frames, last start/end scanline,
+maximum elapsed scanlines, and visible-scanout overruns. Fusion's hardware
+runtime relocates only FatFs Unicode constants to main RAM to make room for
+this executable VRAM code.
+
+Build the original diagnostic with the same pinned devkitARM container used by
+`build_dual_screen.py`, running `make` in `tests/nds_display_scale_probe`, then:
+
+```sh
+.venv/bin/python tools/test_display_scale.py --output artifacts/display-probe-test
+```
+
+This executes the production ARM scaler against an original gradient, checks
+all output pixels and black borders, checks both VRAM tails and the source for
+unwanted writes, and clobbers caller-saved registers in all 22 audio callbacks.
+It requires no game or BIOS. Local evidence is in
+`artifacts/display-scale/probe-verified/result.json`.
+
+`test_lid_sleep.py`, `test_emerald.py`, `test_emerald_battle.py` and
+`test_zeromission.py` accept `--enlarged`. They set the display mode in emulator
+RAM after initialization, preserving real lid inputs and ordinary game code.
+This exercises the same scaler at DS speed in the patched melonDS core; it
+**does not test automatic DSi/3DS detection or physical-console performance**.
+Run each game's acceptance with and without that flag. The checks cover borders,
+active scaling, timing, audio-stack integrity, maps, sleep and save reuse;
+Zelda also compares its enlarged pause menu with the native bottom artwork.
+Emerald's battle suite additionally covers a grass encounter and its native
+HBlank transition after sleep. Audio activity assertions do not certify
+subjective sound quality.
+
+Physical follow-up: on 3DS/DSpico, verify the wider top image in all four games,
+no cropping or moving edges, stable Zelda world-map and Emerald battle
+transitions, clear sound, and repeated sleep/wake. On DS Lite, verify that the
+original view and timing remain intact. Local candidate packages and evidence
+are kept under `artifacts/display-scale/`; no retail payloads enter the repo.
+
+Local acceptance passed all four games at both sizes, plus Emerald's random
+battle after sleep. The observed scaler maximum was 23 scanlines in the main
+suites and 24 during the Emerald battle suite, with no recorded overruns.
+`artifacts/display-scale/acceptance.json` consolidates the assertions. The Zelda
+enlarged run's original screenshot comparison assumed a native-size top image;
+`alttp-enlarged/revalidation.json` retains the other assertions and rechecks
+the same captures with the corrected size-aware comparison. Emerald's intro
+fixture now closes both pages of crate dialogue before walking out of the
+truck. Clean builds reproduced all four tested template hashes exactly; see
+`artifacts/display-scale/clean-reproduction.json` and the updated runtime lock.

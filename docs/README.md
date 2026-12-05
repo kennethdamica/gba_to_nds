@@ -8,6 +8,8 @@
 | [Troubleshooting](troubleshooting.md) | Input errors, flashcart boot, emulator setup and saves |
 | [Live map adapter](fusion-map.md) | Memory layout, display resources, map rendering and coverage |
 | [Zelda inventory and maps](alttp-inventory.md) | Build, package, play and test the live touch inventory and map prototype |
+| [Pokemon Emerald](emerald.md) | Hoenn map, sleep and battle-transition compatibility |
+| [Metroid: Zero Mission](zeromission.md) | Native area maps, build instructions and emulator validation |
 | [Display/audio timing](display-audio.md) | Sound refill checkpoints, Zelda redraw caching and audio diagnostics |
 | [Hardware investigation](hardware-debug.md) | DSpico/3DS boot failure and ARM interworking fix |
 | [Release readiness](releasing.md) | Source review, binary packaging, licensing and platform checks |
@@ -27,3 +29,5 @@ current guides for setup and compatibility:
 - [Packaging design and milestones](history/packaging_plan.md)
 - [Baseline experiment notes](history/BASELINE_NOTES.md)
 - [Earlier development README](history/development-log.md)
+
+- [Castlevania adapters](castlevania.md): Circle, Harmony and Aria map readers, build commands and test scope.

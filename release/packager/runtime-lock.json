@@ -1,39 +1,94 @@
 {
-  "name": "GBA DS v0.4.0 preview: Emerald, lid sleep and DS Lite battle transition",
+  "name": "GBA DS development: seven games; Circle of the Moon uses native-size display",
   "games": {
     "fusion": {
       "package_abi": 2,
-      "template_sha256": "aa4a4f20f3c5b8dbf1c11f5e5cb82fc673d4589f12bbc56d9413154713cfaf32",
-      "reference_package_sha256": "606b7dca38b140ba397b6ff182098819f904fa398eb5f02d2d0670c771d4bcf4",
+      "template_sha256": "8cc9df0690ce569e21566f3b3bd0fbf13b215b8db41408da1f712b8ef68dc7cb",
+      "reference_package_sha256": "3d5c6f2bc64b61709e94699d6566c1dcdf95a35e265bc2e6452ad5a293fc6c82",
       "source_runtime": "artifacts/hardware-runtime",
       "evidence": [
-        "artifacts/lid-sleep-itcm/fusion-final/result.json",
-        "artifacts/lid-sleep-itcm/dirty-save-verified/validation.json",
-        "artifacts/lid-sleep-itcm/clean-build-validation.json"
+        "artifacts/display-scale/acceptance.json",
+        "artifacts/display-scale/probe-verified/result.json",
+        "artifacts/display-scale/clean-reproduction.json",
+        "artifacts/display-scale/fusion-native/result.json",
+        "artifacts/display-scale/fusion-enlarged/result.json"
       ]
     },
     "alttp": {
       "package_abi": 2,
-      "template_sha256": "cb644f810cf2307aa13378f2f336abd9d1412ecec8d7c941b1e9c4f09856b146",
-      "reference_package_sha256": "b923524d960dfc9908ec3d3291c2a0ac3fed985038ef2dc2889ecffb7e941718",
+      "template_sha256": "78c801b4e3046efbcbd61803f86a4e7895acd9054b51c7a48a1d05dcc4dac8d1",
+      "reference_package_sha256": "541497413f79146921c4e129fdeef9e0d4922db3240ad25af8081bb33ff90860",
       "source_runtime": "artifacts/alttp-package-runtime",
       "evidence": [
-        "artifacts/lid-sleep-itcm/zelda-verified/result.json",
-        "artifacts/lid-sleep-itcm/zelda-quit/result.json",
-        "artifacts/lid-sleep-itcm/clean-build-validation.json"
+        "artifacts/display-scale/acceptance.json",
+        "artifacts/display-scale/probe-verified/result.json",
+        "artifacts/display-scale/clean-reproduction.json",
+        "artifacts/display-scale/alttp-native/result.json",
+        "artifacts/display-scale/alttp-enlarged/revalidation.json"
       ]
     },
     "emerald": {
       "package_abi": 2,
-      "template_sha256": "a350d0423adc0d784fa7f2a845070f999f77a784e9772fad82dbfd2a2219687c",
-      "reference_package_sha256": "0b708bf22d091ef6f54a41ccf7789a5323649e29ea0fdc2edce97cf7596e3934",
+      "template_sha256": "673f19588128398bb470544f596476133baface9e4d38c5c6a3211cc0dfb7f5b",
+      "reference_package_sha256": "8c358d4640757832b795aaea3de442776a20fcf40613843f28eafd1bdfc13f19",
       "source_runtime": "artifacts/emerald-package-runtime",
       "evidence": [
-        "artifacts/emerald-battle-hblank/accepted-walk/result.json",
-        "artifacts/emerald-battle-hblank/accepted-walk-sleep/result.json",
-        "artifacts/emerald-battle-hblank/final-intro-sleep/result.json",
-        "artifacts/emerald-battle-hblank/final-gameplay/result.json",
-        "artifacts/emerald-battle-hblank/clean-reproduction.json"
+        "artifacts/display-scale/acceptance.json",
+        "artifacts/display-scale/probe-verified/result.json",
+        "artifacts/display-scale/clean-reproduction.json",
+        "artifacts/display-scale/emerald-native-v2/result.json",
+        "artifacts/display-scale/emerald-enlarged-v2/result.json",
+        "artifacts/display-scale/emerald-battle/result.json"
+      ]
+    },
+    "zeromission": {
+      "package_abi": 2,
+      "template_sha256": "50d31c97d003ff1bd435bf5017c19d3b282c75cc1e57beb777e319a4706bc639",
+      "reference_package_sha256": "646087c0ccee8b5604fa51d74f6dfe5ca27802a5111d620cbdbb5f3fcae5b4a9",
+      "source_runtime": "artifacts/zeromission-package-runtime",
+      "evidence": [
+        "artifacts/display-scale/acceptance.json",
+        "artifacts/display-scale/probe-verified/result.json",
+        "artifacts/display-scale/clean-reproduction.json",
+        "artifacts/display-scale/zeromission-native/result.json",
+        "artifacts/display-scale/zeromission-enlarged/result.json"
+      ]
+    },
+    "cotm": {
+      "package_abi": 2,
+      "template_sha256": "3ce6529e5d95ea5eb9f8696daae0811220f6c13414f7ee73548036e5cdbdffb4",
+      "reference_package_sha256": "5467782e50a7bf6d954f7ac573996ec45d4277a60be88938b11723c4ea898d46",
+      "source_runtime": "artifacts/cotm-package-runtime",
+      "evidence": [
+        "artifacts/cotm-native-default/acceptance.json",
+        "artifacts/cotm-native-display/emulator-test/result.json",
+        "docs/castlevania.md"
+      ]
+    },
+    "hod": {
+      "package_abi": 2,
+      "template_sha256": "d4ab8a4cdf90e0e6238b83207e65103100195e5f21288cc59dc2b03c1680927b",
+      "reference_package_sha256": "c6c64c3202bc6d9dc3f1be135932f7739b3f6ea5b05573861f0267b3c5ad6718",
+      "source_runtime": "artifacts/hod-package-runtime",
+      "evidence": [
+        "artifacts/castlevania/acceptance.json",
+        "artifacts/castlevania/reproduced-release/result.json",
+        "artifacts/castlevania/hod-final-native/result.json",
+        "artifacts/castlevania/hod-final-enlarged/result.json",
+        "artifacts/castlevania/hod-final-map-probe/result.json"
+      ]
+    },
+    "aos": {
+      "package_abi": 2,
+      "template_sha256": "8325279b63b0a1e4d5e197cce66638c946a770a95e5cfef51a06356055e982f1",
+      "reference_package_sha256": "080355af542e77fba53d8f6227bc4af55aad36550ba1e26fc69030a1ac634efd",
+      "source_runtime": "artifacts/aos-package-runtime",
+      "evidence": [
+        "artifacts/castlevania/acceptance.json",
+        "artifacts/castlevania/reproduced-release/result.json",
+        "artifacts/castlevania/aos-final-native/result.json",
+        "artifacts/castlevania/aos-final-enlarged/result.json",
+        "artifacts/castlevania/aos-final-map-probe/result.json"
       ]
     }
   }

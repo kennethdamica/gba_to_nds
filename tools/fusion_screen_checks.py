@@ -31,8 +31,11 @@ def read_digit(image, x, y):
 ROOM_CELLS = {(0, 0): {(19, 13), (20, 13)}, (0, 3): {(17, 13), (18, 13)}}
 
 
-def centered_frame(image):
-    """Every pixel outside the exact native-size GBA viewport must be black."""
+def centered_frame(image, enlarged=False):
+    """Every pixel outside the selected centered GBA viewport must be black."""
+    if enlarged:
+        return all(image.crop(box).getbbox() is None for box in
+                   ((0, 0, 256, 10), (0, 181, 256, 192)))
     return all(image.crop(box).getbbox() is None for box in
                ((0, 0, 256, 16), (0, 176, 256, 192),
                 (0, 16, 8, 176), (248, 16, 256, 176)))
@@ -69,7 +72,7 @@ def map_image(rom, ram, state, shared):
     return expected
 
 
-def verify(root, check):
+def verify(root, check, enlarged=False):
     import hashlib
     from fusion_checks import FUSION_SHA1
     from package_fusion import DATA_DIR
@@ -90,7 +93,7 @@ def verify(root, check):
             check(f'Fusion_screen_checkpoint_{frame}', False)
             continue
         bottom, top = Image.open(paths[0]).convert('RGB'), Image.open(paths[1]).convert('RGB')
-        check(f'Fusion_centered_240x160_frame_{frame}', centered_frame(top))
+        check(f'Fusion_centered_frame_{frame}', centered_frame(top, enlarged))
         shared = paths[2].read_bytes()
         state = decode(shared)
         live = state['main_mode'] == 1 and state['sub_mode'] == 2 and state['demo'] == 0

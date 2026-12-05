@@ -7,6 +7,7 @@ import json
 import os
 from pathlib import Path
 import platform
+import re
 import shutil
 import subprocess
 import sys
@@ -17,11 +18,29 @@ from release_checks import validated_runtimes
 from desktop_release import archive_member, describe_bundle, desktop_name
 
 
+def source_revision(commit=None, state=None):
+    """Wine builds receive provenance from the host, which owns Git."""
+    if commit is not None or state is not None:
+        if not commit or not re.fullmatch(r'[0-9a-f]{40}', commit) or state not in ('clean', 'dirty'):
+            raise ValueError('Provide both a full --source-commit and --source-state clean/dirty')
+        return commit, state == 'dirty'
+    return (
+        subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=ROOT, text=True).strip(),
+        bool(subprocess.check_output(['git', 'status', '--porcelain'], cwd=ROOT, text=True).strip()),
+    )
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--output', type=Path, default=ROOT/'artifacts/packager')
     parser.add_argument('--cli-only', action='store_true', help='developer build without Tk or the desktop app')
+    parser.add_argument('--source-commit', help='host Git commit for cross-builds without Git')
+    parser.add_argument('--source-state', choices=('clean', 'dirty'), help='host working-tree state for cross-builds')
     args = parser.parse_args()
+    try:
+        git_commit, git_dirty = source_revision(args.source_commit, args.source_state)
+    except ValueError as error:
+        parser.error(str(error))
     if importlib.metadata.version('pyinstaller') != '6.22.3':
         parser.error('Install requirements-packager.txt in the build environment')
     if not args.cli_only:
@@ -105,8 +124,7 @@ def main():
     report = dict(version=VERSION, platform=label, python=platform.python_version(),
                   pyinstaller=importlib.metadata.version('pyinstaller'),
                   build_environment=os.environ.get('FUSION_BUILD_ENV', platform.platform()),
-                  git_commit=subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=ROOT, text=True).strip(),
-                  git_dirty=bool(subprocess.check_output(['git', 'status', '--porcelain'], cwd=ROOT, text=True).strip()),
+                  git_commit=git_commit, git_dirty=git_dirty,
                   github_run_url=(f'https://github.com/{os.environ["GITHUB_REPOSITORY"]}/actions/runs/'
                                   f'{os.environ["GITHUB_RUN_ID"]}' if os.environ.get('GITHUB_RUN_ID') else None),
                   executable_sha256=sha(executable), executable_bytes=executable.stat().st_size,

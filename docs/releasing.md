@@ -63,3 +63,11 @@ melonDS. Both templates reproduce their tested hashes from clean builds.
 Hosted CI additionally runs a ROM-free native executable test on Windows and
 macOS; native Windows packaging with real game inputs remains a separate check.
 Raw private-input gameplay reports are not included in a fresh clone.
+
+The v0.5.0 runtime lock covers seven games. Zero Mission and Castlevania
+acceptance includes maps, sleep and save reuse in patched melonDS. The final
+Circle template reproduces the native-size package confirmed by the maintainer
+on DS Lite and 3DS. Local seven-game frozen CLI tests passed 176 assertions per
+platform (Windows under Wine); after promoting native-size Circle, both
+packagers reproduced that tested package and retained the other six templates.
+Zero Mission, Harmony and Aria hardware testing remains pending.

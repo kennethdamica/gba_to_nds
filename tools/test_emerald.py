@@ -13,6 +13,7 @@ import wave
 from PIL import Image
 from game_profiles import EMERALD
 from package_fusion import ROOT, inspect_package
+from display_scale_checks import scale_events, verify_display
 from test_lid_sleep import symbol
 
 
@@ -65,6 +66,7 @@ def main():
     parser.add_argument('--output', type=Path, required=True)
     parser.add_argument('--core', type=Path, default=ROOT/'.tools/melonds-custom/fixed/melondsds_libretro.dylib')
     parser.add_argument('--reuse-first-run',type=Path,help='Reuse a completed first run with matching package/core/inputs and verified screenshots')
+    parser.add_argument('--enlarged', action='store_true', help='Force the DSi display branch in DS-mode melonDS; not a 3DS hardware test')
     parser.add_argument('--runtime-map', type=Path, default=ROOT/'artifacts/emerald-package-runtime/debug/code_core_arm9_build_arm9.map')
     args=parser.parse_args()
     root=args.output.resolve(); root.mkdir(parents=True,exist_ok=False)
@@ -87,6 +89,10 @@ def main():
             '--sd-dir',str(source),'--wait-package','--frames',str(frames),'--capture',','.join(map(str,captures)),
             '--capture-tcm','--input-script',str(script),'--press-a-start','0','--press-a-end','0',
             '--timeout','600','--output',str(root/name)]
+        events=scale_events(args.enlarged,symbol(args.runtime_map,'gDisplayScaleMode'))
+        if events:
+            event_file=root/f'{name}-memory.json';event_file.write_text(json.dumps(events))
+            command+=['--memory-script',str(event_file)]
         if audio_start is not None:command+=['--audio-start',str(audio_start),'--audio-end',str(frames)]
         with (root/f'{name}.log').open('w') as log:subprocess.run(command,stdout=log,stderr=subprocess.STDOUT,check=True)
         return json.loads((root/name/'result.json').read_text())
@@ -102,7 +108,8 @@ def main():
             first=json.loads((previous/'result.json').read_text())
             if (first['status']!='passed' or first['rom_sha256']!=info['package_sha256'] or
                 first['core_sha256']!=hashlib.sha256(args.core.read_bytes()).hexdigest() or
-                first['input_script']!=inputs or first['frames_completed']!=16000 or
+                first['input_script']!=inputs or
+                first['memory_test_events']!=scale_events(args.enlarged,symbol(args.runtime_map,'gDisplayScaleMode')) or first['frames_completed']!=16000 or
                 set(c['frame'] for c in first['captures'])!=set(captures)):
                 raise ValueError('First-run evidence does not match this exact acceptance case')
             for capture in first['captures']:
@@ -153,6 +160,7 @@ def main():
         check('continue_restores_hoenn_map',mapstate('second',3500)[0]==mapstate('second',5000)[0]==1)
         check('sleep_after_relaunch',sleep('second',4030)[1:4]==(3,1,0) and sleep('second',4460)[1:4]==(0,1,1))
         check('save_preserved_after_relaunch_and_sleep',(sd('second')/EMERALD.data_root/'rom.sav').read_bytes()==saved)
+        verify_display(root/'first', args.runtime_map, args.enlarged, check)
         check('package_unchanged',hashlib.sha256(args.package.read_bytes()).hexdigest()==info['package_sha256'])
     except Exception as error:
         check('suite_completed',False);result['error']=str(error)

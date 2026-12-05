@@ -51,7 +51,7 @@ def validate_rom(rom, profile, allow_unsupported=False):
             f'For an experimental variant use --game {profile.key} --allow-unsupported-rom.')
     if len(rom) != profile.rom_bytes:
         raise ValueError(f'ROM must be exactly {profile.rom_bytes // (1024*1024)} MiB; expanded or truncated ROMs are not supported')
-    code = {'fusion': b'AMTE', 'alttp': b'AZLE', 'emerald': b'BPEE'}[profile.key]
+    code = {'fusion': b'AMTE', 'alttp': b'AZLE', 'emerald': b'BPEE', 'zeromission': b'BMXE', 'cotm': b'AAME', 'hod': b'ACHE', 'aos': b'A2CE'}[profile.key]
     if rom[0xAC:0xB0] != code or rom[0xBC] != 0:
         raise ValueError(f'Incompatible game/region/revision: expected {code.decode()} revision 0')
     if rom[0xB2] != 0x96 or (sum(rom[0xA0:0xBE]) + 0x19) & 255:
@@ -63,6 +63,9 @@ def validate_rom(rom, profile, allow_unsupported=False):
                              ' differs from the supported adapter layout. '
                              '--allow-unsupported-rom cannot bypass this check.')
         checks.append(rule['name'])
+    if profile.key == 'zeromission':
+        check_lz(rom, 0x4110C4, 1024)
+        checks.append('bounded area-link graphics')
     if profile.key == 'alttp':
         streams = [(0x3BFC58, 2048), (0x27C5CC, 4096)]
         streams += [(offset, 2048) for offset in

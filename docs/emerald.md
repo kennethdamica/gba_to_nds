@@ -26,7 +26,8 @@ Map assets and map-layout dimensions are cached before guest execution. VBlank
 updates are read-only and throttled; no SD reads, decompression, guest ROM
 paging, or allocations happen there. DS tile backgrounds draw the map, text,
 and marker separately, so moving the marker does not redraw the full screen.
-The top screen uses the existing centered 240×160 capture path.
+The top screen uses the shared capture path: centered 240×160 in DS mode,
+or proportion-preserving 256×171 in DSi mode (including 3DS/DSpico).
 
 ## Packaging and testing
 

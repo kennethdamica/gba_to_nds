@@ -13,6 +13,7 @@ import sys
 import wave
 from game_profiles import FUSION, ALTTP
 from package_fusion import ROOT, inspect_package
+from display_scale_checks import scale_events, verify_display
 
 
 def symbol(link_map, name):
@@ -28,6 +29,7 @@ def main():
     p.add_argument('--package', type=Path, required=True)
     p.add_argument('--output', type=Path, required=True)
     p.add_argument('--core', type=Path, default=ROOT/'.tools/melonds-custom/fixed/melondsds_libretro.dylib')
+    p.add_argument('--enlarged', action='store_true', help='Force the DSi display branch in DS-mode melonDS; not a 3DS hardware test')
     p.add_argument('--runtime-map', type=Path)
     args = p.parse_args()
     if args.output.exists():
@@ -50,7 +52,11 @@ def main():
             '--frames', str(frames), '--capture', ','.join(map(str, sorted(captures))), '--capture-tcm',
             '--input-script', str(script), '--press-a-start', '0', '--press-a-end', '0', '--timeout', '600',
             '--output', str(root/name)]
-        if memory: command += ['--memory-script', str(memory)]
+        events = json.loads(memory.read_text()) if memory else []
+        events += scale_events(args.enlarged, symbol(link_map, 'gDisplayScaleMode'))
+        if events:
+            memory = root/f'{name}-memory.json'; memory.write_text(json.dumps(events))
+            command += ['--memory-script', str(memory)]
         if audio_start is not None: command += ['--audio-start', str(audio_start), '--audio-end', str(frames)]
         with (root/f'{name}.log').open('w') as log:
             subprocess.run(command, stdout=log, stderr=subprocess.STDOUT, check=True)
@@ -89,10 +95,10 @@ def main():
             from fusion_checks import verify
             from fusion_screen_checks import verify as verify_screen
             verify(root/'first', sd('first')/profile.data_dir, check, sd('first')/profile.data_root/'rom.sav')
-            verify_screen(root/'first', check)
+            verify_screen(root/'first', check, args.enlarged)
         else:
             from alttp_checks import verify
-            verify(root/'first', (sd('first')/profile.data_dir/'rom.gba').read_bytes(), check)
+            verify(root/'first', (sd('first')/profile.data_dir/'rom.gba').read_bytes(), check, args.enlarged)
         check('starts_awake', status(base+90)[:4] == (0x534C4944,0,0,0))
         for n in (130,250,390):
             check(f'first_sleep_hardware_state_{n}', status(base+n)[:4] == (0x534C4944,3,1,0))
@@ -148,6 +154,7 @@ def main():
                   (sd('third')/profile.data_root/'rom.sav').read_bytes())
         else:
             check('relaunch_preserves_save_file', resumed_save == saved)
+        verify_display(root/'first', link_map, args.enlarged, check)
         check('package_unchanged', hashlib.sha256(args.package.read_bytes()).hexdigest()==info['package_sha256'])
     except Exception as error:
         check('suite_completed', False); result['error'] = str(error)

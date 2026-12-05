@@ -287,30 +287,34 @@ void fusionScreenInitialize()
 // must not disturb the guest's instruction-cache working set on skipped ticks.
 extern "C" [[gnu::section(".itcm")]] void fusionScreenVBlank()
 {
-    // Crop the captured 256px stride to the GBA's 240x160 image. C's black
-    // 8px/16px borders are initialized once and are never overwritten.
-    // ARM block transfers avoid DMA channels owned by guest emulation.
-    const void* src = (const void*)0x06860000;
-    void* dst = (void*)(0x06840000 + (16 * 256 + 8) * 2);
-    asm volatile(
-        "mov r2, #160\n"
-        "1: mov r3, #15\n"
-        "2: ldmia %0!, {r4-r11}\n"
-        "stmia %1!, {r4-r11}\n"
-        "subs r3, r3, #1\n"
-        "bne 2b\n"
-        "add %0, %0, #32\n"
-        "add %1, %1, #32\n"
-        "subs r2, r2, #1\n"
-        "tst r2, #15\n"
-        "bne 1b\n"
-        "push {r0-r3,r12,lr}\n"
-        "bl displayServiceAudio\n"
-        "pop {r0-r3,r12,lr}\n"
-        "cmp r2, #0\n"
-        "bne 1b\n"
-        : "+r"(src), "+r"(dst) : : "r2", "r3", "r4", "r5", "r6", "r7",
-          "r8", "r9", "r10", "r11", "lr", "cc", "memory");
+    if (gDisplayScaleMode) displayCopyEnlarged();
+    else
+    {
+        // Crop the captured 256px stride to the GBA's 240x160 image. C's black
+        // 8px/16px borders are initialized once and are never overwritten.
+        // ARM block transfers avoid DMA channels owned by guest emulation.
+        const void* src = (const void*)0x06860000;
+        void* dst = (void*)(0x06840000 + (16 * 256 + 8) * 2);
+        asm volatile(
+            "mov r2, #160\n"
+            "1: mov r3, #15\n"
+            "2: ldmia %0!, {r4-r11}\n"
+            "stmia %1!, {r4-r11}\n"
+            "subs r3, r3, #1\n"
+            "bne 2b\n"
+            "add %0, %0, #32\n"
+            "add %1, %1, #32\n"
+            "subs r2, r2, #1\n"
+            "tst r2, #15\n"
+            "bne 1b\n"
+            "push {r0-r3,r12,lr}\n"
+            "bl displayServiceAudio\n"
+            "pop {r0-r3,r12,lr}\n"
+            "cmp r2, #0\n"
+            "bne 1b\n"
+            : "+r"(src), "+r"(dst) : : "r2", "r3", "r4", "r5", "r6", "r7",
+              "r8", "r9", "r10", "r11", "lr", "cc", "memory");
+    }
     REG_DISPCAPCNT = 0x80330000; // engine A -> D, 256x192, every frame
     if ((++sTicks & 7) == 0) updateMap();
 }

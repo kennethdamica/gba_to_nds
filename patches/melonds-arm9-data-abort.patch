@@ -871,6 +871,19 @@ index 9fa0281b..2692fcc5 100644
      addr &= ~3;
  
      if (addr < ITCMSize)
+diff --git a/src/GPU3D.cpp b/src/GPU3D.cpp
+index 3272a349..24078f33 100644
+--- a/src/GPU3D.cpp
++++ b/src/GPU3D.cpp
+@@ -2400,7 +2400,7 @@ void GPU3D::CheckFIFOIRQ() noexcept
+     }
+ 
+     if (irq) NDS.SetIRQ(0, IRQ_GXFIFO);
+-    else     NDS.ClearIRQ(0, IRQ_GXFIFO);
++    // Disabling the condition does not acknowledge the latched IF bit.
+ }
+ 
+ void GPU3D::CheckFIFODMA() noexcept
 diff --git a/src/Savestate.h b/src/Savestate.h
 index 776785f3..60093a93 100644
 --- a/src/Savestate.h

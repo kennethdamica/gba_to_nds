@@ -1,0 +1,189 @@
+[
+  {
+    "start": 500,
+    "end": 510,
+    "buttons": [
+      "start"
+    ]
+  },
+  {
+    "start": 1000,
+    "end": 1010,
+    "buttons": [
+      "start"
+    ]
+  },
+  {
+    "start": 1400,
+    "end": 1410,
+    "buttons": [
+      "a"
+    ]
+  },
+  {
+    "start": 1520,
+    "end": 1530,
+    "buttons": [
+      "a"
+    ]
+  },
+  {
+    "start": 1640,
+    "end": 1650,
+    "buttons": [
+      "a"
+    ]
+  },
+  {
+    "start": 2200,
+    "end": 2210,
+    "buttons": [
+      "start"
+    ]
+  },
+  {
+    "start": 3000,
+    "end": 3010,
+    "buttons": [
+      "start"
+    ]
+  },
+  {
+    "start": 6200,
+    "end": 6210,
+    "buttons": [
+      "a"
+    ]
+  },
+  {
+    "start": 6400,
+    "end": 6410,
+    "buttons": [
+      "a"
+    ]
+  },
+  {
+    "start": 6600,
+    "end": 6610,
+    "buttons": [
+      "a"
+    ]
+  },
+  {
+    "start": 6800,
+    "end": 6810,
+    "buttons": [
+      "a"
+    ]
+  },
+  {
+    "start": 7000,
+    "end": 7010,
+    "buttons": [
+      "a"
+    ]
+  },
+  {
+    "start": 7200,
+    "end": 7210,
+    "buttons": [
+      "a"
+    ]
+  },
+  {
+    "start": 7400,
+    "end": 7410,
+    "buttons": [
+      "a"
+    ]
+  },
+  {
+    "start": 7600,
+    "end": 7610,
+    "buttons": [
+      "a"
+    ]
+  },
+  {
+    "start": 7800,
+    "end": 7810,
+    "buttons": [
+      "a"
+    ]
+  },
+  {
+    "start": 8000,
+    "end": 8010,
+    "buttons": [
+      "a"
+    ]
+  },
+  {
+    "start": 8200,
+    "end": 8210,
+    "buttons": [
+      "a"
+    ]
+  },
+  {
+    "start": 8400,
+    "end": 8410,
+    "buttons": [
+      "a"
+    ]
+  },
+  {
+    "start": 8600,
+    "end": 8610,
+    "buttons": [
+      "a"
+    ]
+  },
+  {
+    "start": 8800,
+    "end": 8810,
+    "buttons": [
+      "a"
+    ]
+  },
+  {
+    "start": 2500,
+    "end": 2501,
+    "buttons": [
+      "l2",
+      "y"
+    ]
+  },
+  {
+    "start": 2800,
+    "end": 2801,
+    "buttons": [
+      "l2",
+      "y"
+    ]
+  },
+  {
+    "start": 8000,
+    "end": 8001,
+    "buttons": [
+      "l2",
+      "y"
+    ]
+  },
+  {
+    "start": 8400,
+    "end": 8401,
+    "buttons": [
+      "l2",
+      "y"
+    ]
+  },
+  {
+    "start": 7600,
+    "end": 7660,
+    "buttons": [
+      "left",
+      "b"
+    ]
+  }
+]

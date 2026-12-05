@@ -1,0 +1,11 @@
+--- a/code/core/arm9/gbarunner9.ld
++++ b/code/core/arm9/gbarunner9.ld
+@@ -67,1 +67,1 @@
+-		*(EXCLUDE_FILE(FusionScreen.size.o ColorProfiles.o JsonAppSettingsSerializer.o SaveTagScanner.o main.o) .rodata)
++		*(EXCLUDE_FILE(FusionScreen.size.o ColorProfiles.o JsonAppSettingsSerializer.o SaveTagScanner.o main.o ffunicode.o) .rodata)
+@@ -70,1 +70,1 @@
+-		*(EXCLUDE_FILE(FusionScreen.size.o ColorProfiles.o JsonAppSettingsSerializer.o SaveTagScanner.o main.o) .rodata.*)
++		*(EXCLUDE_FILE(FusionScreen.size.o ColorProfiles.o JsonAppSettingsSerializer.o SaveTagScanner.o main.o ffunicode.o) .rodata.*)
+@@ -255,1 +255,2 @@
+ 	    *SaveTagScanner.o(.rodata .rodata.*)
++	    *ffunicode.o(.rodata .rodata.*)

@@ -5,6 +5,7 @@ from pathlib import Path
 import sys
 import tempfile
 import unittest
+from unittest.mock import patch
 import zipfile
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -12,9 +13,19 @@ sys.path.insert(0, str(ROOT/'tools'))
 from check_release import check_archives, check_tag, PLATFORMS
 from fusion_pack import VERSION
 from desktop_release import desktop_name
+from build_packager import source_revision
 
 
 class ReleaseTests(unittest.TestCase):
+    def test_cross_build_provenance_does_not_require_guest_git(self):
+        commit = 'abc12345' * 5
+        with patch('build_packager.subprocess.check_output', side_effect=FileNotFoundError):
+            self.assertEqual(source_revision(commit, 'dirty'), (commit, True))
+            self.assertEqual(source_revision(commit, 'clean'), (commit, False))
+            for incomplete in ((commit, None), (None, 'clean'), ('short', 'dirty')):
+                with self.subTest(values=incomplete), self.assertRaises(ValueError):
+                    source_revision(*incomplete)
+
     def fixture(self, folder, change=None):
         lock = json.loads((ROOT/'release/packager/runtime-lock.json').read_text())
         for platform in PLATFORMS:
